@@ -142,24 +142,12 @@ const recordsDisplay = $derived.by(() => {
 								<tbody class="divide-y divide-border bg-surface">
 									{#if eventRecords.single}
 										{#each eventRecords.single as record, idx (record.person + "-" + record.competition_id + "-" + idx)}
-											<RecordRow
-												{record}
-												{eventKey}
-												type="Single"
-												showType={idx === 0}
-												tied={eventRecords.single.length > 1}
-											/>
+											<RecordRow {record} {eventKey} type="Single" showType={idx === 0} />
 										{/each}
 									{/if}
 									{#if eventRecords.average}
 										{#each eventRecords.average as record, idx (record.person + "-" + record.competition_id + "-" + idx)}
-											<RecordRow
-												{record}
-												{eventKey}
-												type="Average"
-												showType={idx === 0}
-												tied={eventRecords.average.length > 1}
-											/>
+											<RecordRow {record} {eventKey} type="Average" showType={idx === 0} />
 										{/each}
 									{/if}
 								</tbody>
