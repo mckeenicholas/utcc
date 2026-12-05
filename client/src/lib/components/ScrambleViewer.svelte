@@ -59,7 +59,7 @@ const cubeImageMaxWidth = $derived(cubeImageMaxHeight * 1.33);
 				<tr>
 					<td class="w-12 border-r border-b border-border text-center font-mono text-xl text-main">E{idx + 1}</td>
 					<td class="border-r border-b border-border p-2 leading-6">
-						<div bind:clientHeight={scrambleCellHeights[idx]}>
+						<div bind:clientHeight={extraCellHeights[idx]}>
 							{#each scrambleFormatted.lines as scrambleLine, i (i)}
 								<p
 									class="mb-1 ps-2 font-mono text-xl font-bold whitespace-pre text-main"

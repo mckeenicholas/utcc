@@ -149,10 +149,14 @@ export const getMeanType = (event: WCAEvent) => {
 };
 
 export const checkLoginStatus = async () => {
-	const loggedInData = await fetchJson<{ logged_in: boolean }>(`${BASE_URL}/api/users/auth/status/`, {
-		credentials: "include",
-	});
-	return loggedInData.logged_in;
+	try {
+		const loggedInData = await fetchJson<{ logged_in: boolean }>(`${BASE_URL}/api/users/auth/status/`, {
+			credentials: "include",
+		});
+		return loggedInData.logged_in;
+	} catch {
+		return false;
+	}
 };
 
 export const formatCompetitionDate = (dateStr: string) => {

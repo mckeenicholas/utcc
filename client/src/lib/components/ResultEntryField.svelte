@@ -13,8 +13,6 @@ let { value = $bindable(0), placeholder = "Enter time", id, disabled = false }: 
 const DNF_KEYS = new Set(["d", "D", "/", "#"]);
 const DNS_KEYS = new Set(["s", "S", "*"]);
 
-let ref: HTMLInputElement | null = $state(null);
-
 const toCentiseconds = (input: string): number => {
 	if (input === "") {
 		return 0;
@@ -53,7 +51,11 @@ const toClockFormat = (centiseconds: number): string => {
 		.replaceAll(/^[0:]*(?!\.)/gu, "");
 };
 
-let displayValue = $derived(toClockFormat(value));
+let displayValue = $state(toClockFormat(value));
+
+$effect(() => {
+	displayValue = toClockFormat(value);
+});
 
 const reformatInput = (input: string): string => {
 	const number = toInt(input.replaceAll(/\D/gu, "")) || 0;
@@ -155,7 +157,6 @@ const handleKeydown = (event: KeyboardEvent) => {
 <input
 	{id}
 	{disabled}
-	bind:this={ref}
 	class="time-input block w-full rounded-sm border border-border-strong bg-surface px-3 py-1.5 font-mono text-sm text-main tabular-nums placeholder:text-muted focus:border-uoft-blue focus:ring-1 focus:ring-uoft-blue focus:outline-none disabled:cursor-not-allowed disabled:bg-surface-muted disabled:text-muted"
 	type="text"
 	inputmode="numeric"

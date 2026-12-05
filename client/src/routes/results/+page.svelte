@@ -5,6 +5,7 @@ import SelectMenu from "#lib/components/SelectMenu.svelte";
 import Skeleton from "#lib/components/Skeleton.svelte";
 import SkeletonTable from "#lib/components/SkeletonTable.svelte";
 import UofTSelector from "#lib/components/UofTSelector.svelte";
+import { filterResultsByStudentStatus } from "#lib/results.js";
 import {
 	type Competition,
 	type CompetitionResults,
@@ -80,6 +81,8 @@ const switchCompetition = async (compId: number) => {
 	selectedCompetitionId = compId;
 	loading = true;
 	hasError = false;
+	// Clear stale results so the loading skeleton is shown for the new competition
+	results = null;
 	try {
 		const compResults = await fetchJson<CompetitionResults>(`${BASE_URL}/api/competitions/${compId}/results/`);
 		results = compResults;
@@ -93,35 +96,13 @@ const switchCompetition = async (compId: number) => {
 
 onMount(fetchLatest);
 
-const filteredResults: CompetitionResults | null = $derived.by(() => {
-	if (!results) {
-		return null;
-	}
-	if (studentStatus.length === 0) {
-		return results;
-	}
-
-	return {
-		...results,
-		results: results.results
-			.map((event) => ({
-				...event,
-				rounds: event.rounds
-					.map((round) => ({
-						...round,
-						results: round.results.filter((res) => studentStatus.includes(res.student_designator)),
-					}))
-					.filter((round) => round.results.length > 0),
-			}))
-			.filter((event) => event.rounds.length > 0),
-	};
-});
+const filteredResults: CompetitionResults | null = $derived(filterResultsByStudentStatus(results, studentStatus));
 
 const availableEvents: WCAEvent[] = $derived.by(() => {
-	if (!results?.results) {
+	if (!filteredResults?.results) {
 		return [];
 	}
-	return results.results.map((r) => r.event).toSorted(sortEvents);
+	return filteredResults.results.map((r) => r.event).toSorted(sortEvents);
 });
 
 const scrollToEvent = (eventId: string) => {

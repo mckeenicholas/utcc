@@ -2,7 +2,7 @@
 import { type ProfileRecordDetail, type WCAEvent, eventNames } from "#lib/types.js";
 import { renderTime } from "#lib/utils.js";
 
-const { records }: { records: [string, ProfileRecordDetail][] } = $props();
+const { records }: { records: [WCAEvent, ProfileRecordDetail][] } = $props();
 </script>
 
 <div class="mb-6 overflow-hidden border border-border bg-surface">
@@ -15,7 +15,9 @@ const { records }: { records: [string, ProfileRecordDetail][] } = $props();
 				<tr>
 					<th class="px-4 py-2.5 text-left text-xs font-semibold tracking-wider text-secondary uppercase"> Event </th>
 					<th class="px-4 py-2.5 text-right text-xs font-semibold tracking-wider text-secondary uppercase"> Single </th>
-					<th class="px-4 py-2.5 text-right text-xs font-semibold tracking-wider text-brand uppercase"> Average </th>
+					<th class="px-4 py-2.5 text-right text-xs font-semibold tracking-wider text-brand uppercase">
+						Average / Mean
+					</th>
 				</tr>
 			</thead>
 			<tbody class="divide-y divide-border bg-surface">
@@ -24,7 +26,7 @@ const { records }: { records: [string, ProfileRecordDetail][] } = $props();
 						<td class="px-4 py-2.5 text-sm font-medium whitespace-nowrap text-main">
 							<div class="flex items-center gap-2">
 								<span class="cubing-icon event-{eventName} text-sm text-brand"></span>
-								<span>{eventNames[eventName as WCAEvent]}</span>
+								<span>{eventNames[eventName]}</span>
 							</div>
 						</td>
 						<td class="px-4 py-2.5 text-right font-mono text-sm font-bold whitespace-nowrap text-main tabular-nums">

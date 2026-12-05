@@ -1,6 +1,7 @@
 <script lang="ts">
 import { onMount } from "svelte";
 import { goto } from "$app/navigation";
+import { getLocalTimeZone, today } from "@internationalized/date";
 import authFetch from "#lib/authFetch.js";
 import { fetchSessions } from "#lib/competitionSessionService.js";
 import DashboardCompetitionCard from "#lib/components/DashboardCompetitionCard.svelte";
@@ -17,7 +18,7 @@ import { BASE_URL, PAGINATION_SIZE, checkLoginStatus, toInt } from "#lib/utils.j
 let competitions: Competition[] = $state([]);
 let loading = $state(true);
 let newCompName = $state("");
-let selectedDate = $state<string>(new Date().toISOString().split("T")[0]);
+let selectedDate = $state<string>(today(getLocalTimeZone()).toString());
 let currentPage = $state(1);
 let totalPages = $state(1);
 let hasNext = $state(false);
@@ -34,21 +35,31 @@ const createSessionOptions = $derived([
 ]);
 
 $effect(() => {
+	// Reset to page 1 whenever the session filter changes.
+	const _ = selectedSession;
+	currentPage = 1;
+});
+
+$effect(() => {
 	fetchCompetitions(currentPage, selectedSession);
 });
 
 const fetchCompetitions = async (page = 1, sessionIds: string[] = []) => {
 	loading = true;
 
-	const url = new URL(`${BASE_URL}/api/competitions/`);
-	url.searchParams.set("page", page.toString());
-	sessionIds.forEach((sessionId) => {
-		url.searchParams.append("session_id", sessionId);
-	});
+	try {
+		const url = new URL(`${BASE_URL}/api/competitions/`);
+		url.searchParams.set("page", page.toString());
+		sessionIds.forEach((sessionId) => {
+			url.searchParams.append("session_id", sessionId);
+		});
 
-	const competitionRes = await authFetch(url);
+		const competitionRes = await authFetch(url);
 
-	if (competitionRes.ok) {
+		if (!competitionRes.ok) {
+			throw new Error(competitionRes.statusText);
+		}
+
 		const compResJSON: Paginated<Competition> = await competitionRes.json();
 		competitions = compResJSON.results.toSorted((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
 
@@ -57,10 +68,11 @@ const fetchCompetitions = async (page = 1, sessionIds: string[] = []) => {
 		hasNext = Boolean(compResJSON.next);
 		hasPrevious = Boolean(compResJSON.previous);
 		totalPages = Math.ceil(totalCount / PAGINATION_SIZE);
-	} else {
-		console.error("Failed to fetch competitions:", competitionRes.statusText);
+	} catch (error) {
+		console.error("Failed to fetch competitions:", error);
+	} finally {
+		loading = false;
 	}
-	loading = false;
 };
 
 onMount(async () => {
@@ -75,19 +87,19 @@ onMount(async () => {
 
 const goToNextPage = () => {
 	if (hasNext) {
-		fetchCompetitions(currentPage + 1, selectedSession);
+		currentPage += 1;
 	}
 };
 
 const goToPreviousPage = () => {
 	if (hasPrevious) {
-		fetchCompetitions(currentPage - 1, selectedSession);
+		currentPage -= 1;
 	}
 };
 
 const goToPage = (pageNo: number) => {
 	if (pageNo >= 1 && pageNo <= totalPages) {
-		fetchCompetitions(pageNo, selectedSession);
+		currentPage = pageNo;
 	}
 };
 
@@ -129,7 +141,7 @@ const createCompetition = async () => {
 		const newCompetition: Competition = await response.json();
 		// Reset form
 		newCompName = "";
-		selectedDate = "";
+		selectedDate = today(getLocalTimeZone()).toString();
 		createCompSession = "-1";
 		createCompDesignator = "UTSG";
 

@@ -12,35 +12,44 @@ let scrambles: string[] = $state([]);
 let extraScrambles: string[] = $state([]);
 let compData: ScrambleResponse | null = $state(null);
 let loading = $state(true);
+let loadError = $state("");
 
 const { compid, set } = page.params;
 
 const fetchScrambles = async () => {
-	const scrambleResponse = await authFetch(`${BASE_URL}/api/scrambles/${compid}/${set}/`);
+	loadError = "";
 
-	if (scrambleResponse.status === 403) {
-		goto("/dashboard/signin");
+	try {
+		const scrambleResponse = await authFetch(`${BASE_URL}/api/scrambles/${compid}/${set}/`);
+
+		if (scrambleResponse.status === 403) {
+			goto("/dashboard/signin");
+			return;
+		}
+
+		if (!scrambleResponse.ok) {
+			throw new Error(scrambleResponse.statusText);
+		}
+
+		const competitionData: ScrambleResponse = await scrambleResponse.json();
+
+		scrambles = competitionData.scrambles
+			.filter((scramble) => scramble.scramble_num > 0)
+			.toSorted((a, b) => a.scramble_num - b.scramble_num)
+			.map((scramble) => scramble.scramble);
+
+		extraScrambles = competitionData.scrambles
+			.filter((scramble) => scramble.scramble_num < 0)
+			.toSorted((a, b) => a.scramble_num - b.scramble_num)
+			.map((scramble) => scramble.scramble);
+
+		compData = competitionData;
+	} catch (error) {
+		console.error("Failed to load scramble set:", error);
+		loadError = "Failed to load this scramble set.";
+	} finally {
+		loading = false;
 	}
-
-	const competitionData: ScrambleResponse = await scrambleResponse.json();
-
-	if (!competitionData) {
-		return;
-	}
-
-	scrambles = competitionData.scrambles
-		.filter((scramble) => scramble.scramble_num > 0)
-		.toSorted((a, b) => a.scramble_num - b.scramble_num)
-		.map((scramble) => scramble.scramble);
-
-	extraScrambles = competitionData.scrambles
-		.filter((scramble) => scramble.scramble_num < 0)
-		.toSorted((a, b) => a.scramble_num - b.scramble_num)
-		.map((scramble) => scramble.scramble);
-
-	compData = competitionData;
-
-	loading = false;
 };
 
 onMount(fetchScrambles);
@@ -62,6 +71,17 @@ onMount(fetchScrambles);
 						{/each}
 					</div>
 				</div>
+			</div>
+		{:else if loadError}
+			<div class="border border-red-200 bg-surface p-8 text-center dark:border-red-900/60">
+				<p class="text-xs font-medium text-uoft-warm-red dark:text-red-400">{loadError}</p>
+				<button
+					type="button"
+					onclick={fetchScrambles}
+					class="mt-4 rounded-sm bg-uoft-blue px-4 py-2 text-xs font-medium text-white transition-colors hover:bg-uoft-blue-80"
+				>
+					Try Again
+				</button>
 			</div>
 		{:else if compData}
 			<div class="mb-6 flex flex-col gap-2">

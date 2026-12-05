@@ -46,7 +46,7 @@ services:
       - app-network
 
   db:
-    image: postgres:17.4-alpine
+    image: postgres:17.12-alpine
     restart: always
     env_file:
       - backend.env

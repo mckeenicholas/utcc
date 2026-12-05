@@ -170,7 +170,7 @@ const submitResult = async () => {
 	const method = editingResult ? "PUT" : "POST";
 
 	try {
-		await authFetch(url, {
+		const response = await authFetch(url, {
 			body: JSON.stringify({
 				...formData,
 				competition: Number(compId),
@@ -179,10 +179,16 @@ const submitResult = async () => {
 			headers: { "Content-Type": "application/json" },
 			method,
 		});
+
+		if (!response.ok) {
+			const data = await response.json().catch(() => ({}));
+			throw new Error(data.detail || "Failed to submit result.");
+		}
+
 		resetForm();
 		await fetchData(false);
-	} catch {
-		errorMessage = "Failed to submit result.";
+	} catch (error) {
+		errorMessage = error instanceof Error ? error.message : "Failed to submit result.";
 	} finally {
 		submitting = false;
 	}
@@ -203,12 +209,17 @@ const deleteResult = async (resultId: number) => {
 		return;
 	}
 	try {
-		await authFetch(`${BASE_URL}/api/results/${resultId}/`, {
+		const response = await authFetch(`${BASE_URL}/api/results/${resultId}/`, {
 			method: "DELETE",
 		});
+
+		if (!response.ok) {
+			throw new Error("Failed to delete result.");
+		}
+
 		await fetchData(true);
-	} catch {
-		errorMessage = "Failed to delete result.";
+	} catch (error) {
+		errorMessage = error instanceof Error ? error.message : "Failed to delete result.";
 	}
 };
 

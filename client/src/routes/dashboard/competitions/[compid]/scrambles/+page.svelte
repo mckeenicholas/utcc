@@ -24,16 +24,30 @@ let selectedRound = $state(1);
 let selectedCount = $state(1);
 let loading = $state(true);
 let generating = $state(false);
+let loadError = $state("");
 
 const fetchScrambles = async () => {
-	const response = await authFetch(`${BASE_URL}/api/competitions/${compId}/scrambles/`);
+	loadError = "";
 
-	if (response.status === 403) {
-		goto("/dashboard/signin");
+	try {
+		const response = await authFetch(`${BASE_URL}/api/competitions/${compId}/scrambles/`);
+
+		if (response.status === 403) {
+			goto("/dashboard/signin");
+			return;
+		}
+
+		if (!response.ok) {
+			throw new Error(response.statusText);
+		}
+
+		competitionScrambles = await response.json();
+	} catch (error) {
+		console.error("Failed to load scrambles:", error);
+		loadError = "Failed to load scramble sets.";
+	} finally {
+		loading = false;
 	}
-
-	competitionScrambles = await response.json();
-	loading = false;
 };
 
 onMount(fetchScrambles);
@@ -46,22 +60,34 @@ const generateScrambleSet = async () => {
 
 	generating = true;
 
-	const numScrambles = eventSolves[selectedEvent]! + 2;
+	try {
+		const numScrambles = eventSolves[selectedEvent]! + 2;
 
-	await authFetch(`${BASE_URL}/api/scrambles/${compId}/${selectedEvent}/${selectedRound}/generate/`, {
-		body: JSON.stringify({
-			count: numScrambles,
-			numSets: selectedCount,
-		}),
-		headers: {
-			"Content-Type": "application/json",
-		},
-		method: "POST",
-	});
+		const response = await authFetch(
+			`${BASE_URL}/api/scrambles/${compId}/${selectedEvent}/${selectedRound}/generate/`,
+			{
+				body: JSON.stringify({
+					count: numScrambles,
+					numSets: selectedCount,
+				}),
+				headers: {
+					"Content-Type": "application/json",
+				},
+				method: "POST",
+			},
+		);
 
-	await fetchScrambles();
+		if (!response.ok) {
+			throw new Error(response.statusText);
+		}
 
-	generating = false;
+		await fetchScrambles();
+	} catch (error) {
+		console.error("Failed to generate scrambles:", error);
+		loadError = "Failed to generate scramble sets.";
+	} finally {
+		generating = false;
+	}
 };
 
 const deleteScramble = async (setId: number) => {
@@ -188,6 +214,17 @@ const updateVisibility = async (setId: number, visibility: boolean) => {
 						</div>
 					{/each}
 				</div>
+			</div>
+		{:else if loadError}
+			<div class="mt-4 mb-8 border border-red-200 bg-surface p-8 text-center dark:border-red-900/60">
+				<p class="text-xs font-medium text-uoft-warm-red dark:text-red-400">{loadError}</p>
+				<button
+					type="button"
+					onclick={fetchScrambles}
+					class="mt-4 rounded-sm bg-uoft-blue px-4 py-2 text-xs font-medium text-white transition-colors hover:bg-uoft-blue-80"
+				>
+					Try Again
+				</button>
 			</div>
 		{:else}
 			<div class="mt-4 mb-8">

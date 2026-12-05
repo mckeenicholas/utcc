@@ -1,5 +1,5 @@
 <script lang="ts">
-import { parseDate } from "@internationalized/date";
+import { getLocalTimeZone, parseDate, today } from "@internationalized/date";
 import { DatePicker } from "bits-ui";
 
 let { selectedDate = $bindable(), label = "Competition Date" }: { selectedDate: string; label?: string } = $props();
@@ -7,7 +7,7 @@ let { selectedDate = $bindable(), label = "Competition Date" }: { selectedDate: 
 
 <DatePicker.Root
 	bind:value={
-		() => parseDate(selectedDate),
+		() => parseDate(selectedDate || today(getLocalTimeZone()).toString()),
 		(date) => {
 			selectedDate = date.toString();
 		}

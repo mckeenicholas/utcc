@@ -1,12 +1,12 @@
-FROM oven/bun:latest AS deps
+FROM oven/bun:1.4.5 AS deps
 
 WORKDIR /app
 
-COPY package.json .
+COPY package.json bun.lock .
 
-RUN bun i
+RUN bun install --frozen-lockfile
 
-FROM oven/bun:latest AS build
+FROM oven/bun:1.4.5 AS build
 
 WORKDIR /app
 
@@ -17,7 +17,7 @@ COPY . .
 
 RUN bun run build
 
-FROM nginx:1.31.5-alpine AS runner
+FROM nginx:1.31.10-alpine AS runner
 
 COPY --from=build /app/build /etc/nginx/html
 COPY nginx.conf /etc/nginx/conf.d/default.conf

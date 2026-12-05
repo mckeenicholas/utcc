@@ -33,8 +33,15 @@ $effect(() => {
 
 const fetchSessionCompetitions = async () => {
 	competitionsLoading = true;
-	sessionCompetitions = await fetchJson<Competition[]>(`${BASE_URL}/api/session/${session.id}/competitions`);
-	competitionsLoading = false;
+
+	try {
+		sessionCompetitions = await fetchJson<Competition[]>(`${BASE_URL}/api/session/${session.id}/competitions`);
+	} catch (error) {
+		console.error("Failed to load session competitions:", error);
+		sessionCompetitions = [];
+	} finally {
+		competitionsLoading = false;
+	}
 };
 
 const startEdit = () => {

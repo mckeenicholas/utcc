@@ -1,4 +1,5 @@
 <script lang="ts">
+import { getLocalTimeZone, today } from "@internationalized/date";
 import DateForm from "./DateForm.svelte";
 
 interface Props {
@@ -7,7 +8,7 @@ interface Props {
 const { onAddSession }: Props = $props();
 
 let newSessionName = $state("");
-let startDate = $state<string>(new Date().toISOString().split("T")[0]);
+let startDate = $state<string>(today(getLocalTimeZone()).toString());
 
 const handleSubmit = async () => {
 	if (newSessionName.trim()) {

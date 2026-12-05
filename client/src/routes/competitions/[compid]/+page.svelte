@@ -6,6 +6,7 @@ import CompetitionScrambleTable from "#lib/components/CompetitionScrambleTable.s
 import Skeleton from "#lib/components/Skeleton.svelte";
 import SkeletonTable from "#lib/components/SkeletonTable.svelte";
 import UofTSelector from "#lib/components/UofTSelector.svelte";
+import { filterResultsByStudentStatus } from "#lib/results.js";
 import type { CompetitionResults, StudentStatus } from "#lib/types.js";
 import { BASE_URL, fetchJson, formatCompetitionDate } from "#lib/utils.js";
 
@@ -33,28 +34,7 @@ const fetchTimes = async () => {
 
 onMount(fetchTimes);
 
-const filteredResults: CompetitionResults | null = $derived.by(() => {
-	if (studentStatus.length === 0) {
-		return results;
-	}
-
-	return results
-		? {
-				...results,
-				results: results.results
-					.map((event) => ({
-						...event,
-						rounds: event.rounds
-							.map((round) => ({
-								...round,
-								results: round.results.filter((result) => studentStatus.includes(result.student_designator)),
-							}))
-							.filter((round) => round.results.length > 0),
-					}))
-					.filter((event) => event.rounds.length > 0),
-			}
-		: null;
-});
+const filteredResults: CompetitionResults | null = $derived(filterResultsByStudentStatus(results, studentStatus));
 </script>
 
 <svelte:head>

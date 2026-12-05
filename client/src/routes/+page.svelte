@@ -1,6 +1,7 @@
 <script lang="ts">
 import { onMount } from "svelte";
 import CubeIcon from "#lib/components/CubeIcon.svelte";
+import Skeleton from "#lib/components/Skeleton.svelte";
 import ThemeToggle from "#lib/components/ThemeToggle.svelte";
 import { type Competition, type Paginated } from "#lib/types.js";
 import { fetchJson, formatCompetitionDate, latestCompetitionsURL } from "#lib/utils.js";
@@ -186,12 +187,12 @@ onMount(async () => {
 					</div>
 				</div>
 			{:else if loadingData}
-				<div class="animate-pulse border border-border bg-surface p-5">
+				<div class="border border-border bg-surface p-5" aria-hidden="true">
 					<div class="flex items-center justify-between">
-						<div class="h-4 w-40 rounded-sm bg-surface-muted"></div>
-						<div class="h-4 w-24 rounded-sm bg-surface-muted"></div>
+						<Skeleton class="h-4 w-40" />
+						<Skeleton class="h-4 w-24" />
 					</div>
-					<div class="mt-4 h-6 w-64 rounded-sm bg-surface-muted"></div>
+					<Skeleton class="mt-4 h-6 w-64 max-w-full" />
 				</div>
 			{:else}
 				<div class="border border-border bg-surface p-6 text-center">
@@ -255,12 +256,12 @@ onMount(async () => {
 					{/each}
 				</div>
 			{:else if loadingData}
-				<div class="animate-pulse border border-border bg-surface p-5">
+				<div class="border border-border bg-surface p-5" aria-hidden="true">
 					<div class="flex items-center justify-between">
-						<div class="h-4 w-40 rounded-sm bg-surface-muted"></div>
-						<div class="h-4 w-24 rounded-sm bg-surface-muted"></div>
+						<Skeleton class="h-4 w-40" />
+						<Skeleton class="h-4 w-24" />
 					</div>
-					<div class="mt-4 h-6 w-64 rounded-sm bg-surface-muted"></div>
+					<Skeleton class="mt-4 h-6 w-64 max-w-full" />
 				</div>
 			{:else}
 				<div class="border border-border bg-surface p-6 text-center">

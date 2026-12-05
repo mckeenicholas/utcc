@@ -32,10 +32,6 @@ const sortOptions = [
 	{ label: "Designator: Z to A", value: "-student_designator" },
 ];
 
-const selectedOrderingLabel = $derived(
-	sortOptions.find((o) => o.value === selectedOrdering)?.label ?? "Date: Newest First",
-);
-
 $effect(() => {
 	// Reset to page 1 whenever any filters change
 	const _ = [selectedSession, selectedDesignator, selectedOrdering];

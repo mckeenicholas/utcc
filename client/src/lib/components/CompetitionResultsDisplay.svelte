@@ -1,5 +1,6 @@
 <script lang="ts">
 import { Portal } from "bits-ui";
+import { rankResults } from "#lib/results.js";
 import { type CompetitionResults, type PersonResult, type WCAEvent, eventNames, eventSolves } from "#lib/types.js";
 import {
 	compareResults,
@@ -19,7 +20,10 @@ const sortedResults = $derived(
 		.map(({ event, rounds }) => ({
 			event,
 			rounds: rounds.map(({ round, results }) => ({
-				results: [...results].toSorted((a, b) => compareResults(a, b, event)),
+				results: rankResults(
+					[...results].toSorted((a, b) => compareResults(a, b, event)),
+					event,
+				),
 				round,
 			})),
 		}))
@@ -130,14 +134,14 @@ $effect(() => {
 										<td
 											class="w-12 px-3 py-2.5 text-center font-mono text-xs font-semibold whitespace-nowrap tabular-nums"
 										>
-											{#if index === 0}
-												<span class="font-bold text-amber-600 dark:text-amber-400">1</span>
-											{:else if index === 1}
-												<span class="font-bold text-secondary">2</span>
-											{:else if index === 2}
-												<span class="font-bold text-amber-800 dark:text-amber-500">3</span>
+											{#if roundPerson.rank === 1}
+												<span class="font-bold text-amber-600 dark:text-amber-400">{roundPerson.rank}</span>
+											{:else if roundPerson.rank === 2}
+												<span class="font-bold text-secondary">{roundPerson.rank}</span>
+											{:else if roundPerson.rank === 3}
+												<span class="font-bold text-amber-800 dark:text-amber-500">{roundPerson.rank}</span>
 											{:else}
-												<span class="font-medium text-secondary">{index + 1}</span>
+												<span class="font-medium text-secondary">{roundPerson.rank}</span>
 											{/if}
 										</td>
 

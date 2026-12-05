@@ -6,23 +6,38 @@ import { BASE_URL, checkLoginStatus } from "#lib/utils.js";
 
 let username = $state("");
 let password = $state("");
-let errrorMsg = $state("");
+let errorMsg = $state("");
+let isSubmitting = $state(false);
 
 const logIn = async () => {
-	const response = await authFetch(`${BASE_URL}/api/users/auth/login/`, {
-		body: JSON.stringify({ password, username }),
-		headers: {
-			"Content-Type": "application/json",
-		},
-		method: "POST",
-	});
+	if (isSubmitting) {
+		return;
+	}
 
-	if (response.ok) {
-		goto("/dashboard");
-	} else {
-		const data = await response.json();
-		errrorMsg = data.error || "Login failed";
+	errorMsg = "";
+	isSubmitting = true;
+
+	try {
+		const response = await authFetch(`${BASE_URL}/api/users/auth/login/`, {
+			body: JSON.stringify({ password, username }),
+			headers: {
+				"Content-Type": "application/json",
+			},
+			method: "POST",
+		});
+
+		if (response.ok) {
+			await goto("/dashboard");
+			return;
+		}
+
+		const data = await response.json().catch(() => ({}));
+		errorMsg = data.error || data.message || "Login failed";
 		password = "";
+	} catch {
+		errorMsg = "Network error during login";
+	} finally {
+		isSubmitting = false;
 	}
 };
 
@@ -40,10 +55,13 @@ const handleKeydown = (event: KeyboardEvent, nextElementId?: string) => {
 };
 
 onMount(async () => {
-	getCsrf();
+	try {
+		await getCsrf();
+	} catch {
+		// The login endpoint does not require a CSRF cookie, so this is non-fatal.
+	}
 
-	const loggedIn = await checkLoginStatus();
-	if (loggedIn) {
+	if (await checkLoginStatus()) {
 		goto("/dashboard");
 	}
 });
@@ -55,11 +73,11 @@ onMount(async () => {
 			<h1 class="text-xl font-bold tracking-tight text-main">Admin Sign In</h1>
 			<p class="mt-1 text-xs text-secondary">Sign in to manage competitions, scrambles, and club results.</p>
 		</div>
-		{#if errrorMsg !== ""}
+		{#if errorMsg !== ""}
 			<div
 				class="rounded-sm border border-red-200 bg-red-50 p-2.5 text-xs font-medium text-uoft-warm-red dark:border-red-900/60 dark:bg-red-950/30 dark:text-red-400"
 			>
-				{errrorMsg}
+				{errorMsg}
 			</div>
 		{/if}
 		<div class="space-y-4">
@@ -90,9 +108,10 @@ onMount(async () => {
 				id="login-button"
 				onclick={logIn}
 				onkeydown={(e) => handleKeydown(e)}
-				class="w-full rounded-sm bg-uoft-blue px-4 py-2 text-xs font-medium text-white transition-colors hover:bg-uoft-blue-80 focus:outline-none dark:border dark:border-blue-500/30 dark:hover:bg-blue-900"
+				disabled={isSubmitting}
+				class="w-full rounded-sm bg-uoft-blue px-4 py-2 text-xs font-medium text-white transition-colors hover:bg-uoft-blue-80 focus:outline-none disabled:cursor-not-allowed disabled:opacity-50 dark:border dark:border-blue-500/30 dark:hover:bg-blue-900"
 			>
-				Sign In
+				{isSubmitting ? "Signing In..." : "Sign In"}
 			</button>
 		</div>
 	</div>

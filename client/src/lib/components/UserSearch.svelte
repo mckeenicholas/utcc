@@ -27,8 +27,8 @@ let searchResults: User[] = $state([]);
 let loading = $state(false);
 let selectedIndex = $state(-1);
 let showDropdown = $state(false);
-let timeout: number | null = null;
 let inputRef: HTMLInputElement | null = $state(null);
+let requestId = 0;
 
 $effect(() => {
 	if (!userSelected && inputRef) {
@@ -39,29 +39,38 @@ $effect(() => {
 const searchUsers = async (query: string) => {
 	if (!query.trim()) {
 		searchResults = [];
+		selectedIndex = -1;
+		loading = false;
 		return;
 	}
 
+	const currentRequest = ++requestId;
+
 	try {
-		searchResults = await searchUsersByName(query);
+		const results = await searchUsersByName(query);
+		if (currentRequest !== requestId) {
+			return;
+		}
+		searchResults = results;
+		selectedIndex = -1;
 	} catch (error) {
 		console.error("User search failed:", error);
-		searchResults = [];
+		if (currentRequest === requestId) {
+			searchResults = [];
+		}
+	} finally {
+		if (currentRequest === requestId) {
+			loading = false;
+		}
 	}
-
-	loading = false;
-};
-
-const debouncedSearch = (query: string) => {
-	if (timeout) {
-		clearTimeout(timeout);
-	}
-	timeout = setTimeout(() => searchUsers(query), 300);
 };
 
 $effect(() => {
-	loading = true;
-	debouncedSearch(searchTerm);
+	const query = searchTerm;
+	selectedIndex = -1;
+	loading = Boolean(query.trim());
+	const timeout = setTimeout(() => searchUsers(query), 300);
+	return () => clearTimeout(timeout);
 });
 
 const handleKeyDown = (event: KeyboardEvent) => {

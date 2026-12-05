@@ -56,7 +56,7 @@ const isActive = (href: string) => {
 			<button
 				type="button"
 				onclick={() => (mobileMenuOpen = !mobileMenuOpen)}
-				class="rounded-sm p-2 text-secondary hover:bg-surface-muted hover:text-main focus:outline-none sm:hidden"
+				class="rounded-sm p-2 text-secondary hover:bg-surface-muted hover:text-main focus:outline-none md:hidden"
 				aria-label="Toggle Navigation Menu"
 			>
 				<svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -74,7 +74,7 @@ const isActive = (href: string) => {
 
 	<!-- Mobile Nav Drawer -->
 	{#if mobileMenuOpen}
-		<div class="border-t border-border bg-surface px-4 py-3 sm:hidden">
+		<div class="border-t border-border bg-surface px-4 py-3 md:hidden">
 			<nav class="flex flex-col gap-1">
 				{#each navItems as item (item.href)}
 					{@const active = isActive(item.href)}

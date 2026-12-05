@@ -1,14 +1,11 @@
 <script lang="ts">
+import { studentDesignatorOptions } from "#lib/types.js";
+
 let { status = $bindable() }: { status: string[] } = $props();
 
 let isOpen = $state(false);
 
-const options = [
-	{ label: "UTSG", value: "UTSG" },
-	{ label: "UTM", value: "UTM" },
-	{ label: "UTSC", value: "UTSC" },
-	{ label: "Non-UofT", value: "Non-UofT" },
-];
+const options = studentDesignatorOptions;
 
 const toggleOption = (value: string) => {
 	status = status.includes(value) ? status.filter((v) => v !== value) : [...status, value];

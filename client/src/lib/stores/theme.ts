@@ -48,15 +48,3 @@ if (browser) {
 export const setTheme = (newTheme: Theme) => {
 	theme.set(newTheme);
 };
-
-export const toggleTheme = () => {
-	theme.update((current) => {
-		if (current === "light") {
-			return "dark";
-		}
-		if (current === "dark") {
-			return "system";
-		}
-		return "light";
-	});
-};

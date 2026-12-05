@@ -12,7 +12,6 @@ import { checkLoginStatus } from "#lib/utils.js";
 
 let sessions: Session[] = $state([]);
 let loading = $state(false);
-let isSearching = $state(false);
 
 const loadSessions = async () => {
 	loading = true;
@@ -23,7 +22,6 @@ const loadSessions = async () => {
 		sessions = [];
 	} finally {
 		loading = false;
-		isSearching = false;
 	}
 };
 
@@ -104,7 +102,7 @@ const handleDeleteSession = async (sessionId: number) => {
 			<div class="mt-6 space-y-3">
 				<div class="flex items-center justify-between border-b border-border pb-2">
 					<span class="text-xs font-semibold tracking-wider text-secondary uppercase">
-						{isSearching ? `Search Results (${sessions.length})` : `All Sessions (${sessions.length} total)`}
+						All Sessions ({sessions.length} total)
 					</span>
 				</div>
 				<div class="space-y-3">

@@ -5,8 +5,8 @@ import authFetch from "#lib/authFetch.js";
 import { BASE_URL } from "#lib/utils.js";
 
 let errorMsg = $state("");
-let isLoading = $state(false);
-let showFallback = $state(true);
+let isLoading = $state(true);
+let signedOut = $state(false);
 
 const signOut = async () => {
 	try {
@@ -18,25 +18,19 @@ const signOut = async () => {
 		});
 
 		if (response.ok) {
+			signedOut = true;
 			setTimeout(() => {
 				goto("/dashboard/signin");
 			}, 1000);
 		} else {
-			const data = await response.json();
+			const data = await response.json().catch(() => ({}));
 			errorMsg = data.message || "Logout failed";
-			isLoading = false;
-			showFallback = true;
 		}
 	} catch {
 		errorMsg = "Network error during logout";
+	} finally {
 		isLoading = false;
-		showFallback = true;
 	}
-
-	setTimeout(() => {
-		showFallback = true;
-		isLoading = false;
-	}, 3000);
 };
 
 onMount(signOut);
@@ -61,15 +55,14 @@ onMount(signOut);
 			<p class="text-xs text-uoft-warm-red dark:text-red-400">{errorMsg}</p>
 		{/if}
 
-		{#if showFallback}
+		{#if signedOut}
 			<div class="space-y-4">
 				<p class="text-xs text-secondary">You have been signed out.</p>
-				<a href="/dashboard/signin">
-					<div
-						class="w-full rounded-sm bg-uoft-blue px-4 py-2 text-center text-xs font-medium text-white transition-colors hover:bg-uoft-blue-80 dark:border dark:border-blue-500/30 dark:hover:bg-blue-900"
-					>
-						Return to Login
-					</div>
+				<a
+					href="/dashboard/signin"
+					class="block w-full rounded-sm bg-uoft-blue px-4 py-2 text-center text-xs font-medium text-white transition-colors hover:bg-uoft-blue-80 dark:border dark:border-blue-500/30 dark:hover:bg-blue-900"
+				>
+					Return to Login
 				</a>
 			</div>
 		{/if}
