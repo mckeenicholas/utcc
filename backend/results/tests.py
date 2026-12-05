@@ -5,7 +5,7 @@ from django.utils import timezone
 from rest_framework import status
 from rest_framework.test import APIClient
 
-from results.models import Competition, Result
+from results.models import Competition, CompetitionSession, Result
 from results.utils import is_falsy_param, is_truthy_param
 from users.models import Person
 
@@ -330,6 +330,165 @@ class CompetitionRoundRankingsTests(TestCase):
         # Bob (avg 1100) 1st, Alice (avg 1200) 2nd
         self.assertEqual(cube_round[0]["person"], self.person_b.id)
         self.assertEqual(cube_round[1]["person"], self.person_a.id)
+
+
+class RecordsAPIViewTests(TestCase):
+    def setUp(self):
+        self.client = APIClient()
+        self.person_a = Person.objects.create(name="Alice", student_designator="UTSG")
+        self.person_b = Person.objects.create(name="Bob", student_designator="UTSG")
+        self.comp = Competition.objects.create(
+            name="UTCC Open 2026",
+            date=timezone.localdate(),
+            student_designator="UTSG",
+        )
+
+        # Both solvers tie for the best single and the best average.
+        Result.objects.create(
+            person=self.person_a,
+            competition=self.comp,
+            event="333",
+            round=1,
+            time1=1000,
+            time2=1200,
+            time3=1200,
+            time4=1200,
+            time5=1500,
+        )
+        Result.objects.create(
+            person=self.person_b,
+            competition=self.comp,
+            event="333",
+            round=1,
+            time1=1000,
+            time2=1100,
+            time3=1200,
+            time4=1300,
+            time5=1500,
+        )
+
+    def test_tied_records_are_all_returned(self):
+        response = self.client.get("/api/records/")
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+
+        data = response.json()
+        self.assertEqual(len(data["333"]["single"]), 2)
+        self.assertEqual(len(data["333"]["average"]), 2)
+        self.assertEqual(
+            {record["person"] for record in data["333"]["single"]},
+            {self.person_a.id, self.person_b.id},
+        )
+        self.assertEqual(
+            {record["person"] for record in data["333"]["average"]},
+            {self.person_a.id, self.person_b.id},
+        )
+
+
+class MultiSessionFilterTests(TestCase):
+    def setUp(self):
+        self.client = APIClient()
+        self.session_a = CompetitionSession.objects.create(
+            name="2025 Fall", start_date="2025-09-01"
+        )
+        self.session_b = CompetitionSession.objects.create(
+            name="2026 Winter", start_date="2026-01-01"
+        )
+        self.session_c = CompetitionSession.objects.create(
+            name="2026 Fall", start_date="2026-09-01"
+        )
+
+        self.person_a = Person.objects.create(name="Alice", student_designator="UTSG")
+        self.person_b = Person.objects.create(name="Bob", student_designator="UTSG")
+        self.person_c = Person.objects.create(name="Charlie", student_designator="UTSG")
+
+        self.comp_a = Competition.objects.create(
+            name="Fall Open 2025",
+            date=timezone.localdate(),
+            session=self.session_a,
+            student_designator="UTSG",
+        )
+        self.comp_b = Competition.objects.create(
+            name="Winter Open 2026",
+            date=timezone.localdate(),
+            session=self.session_b,
+            student_designator="UTSG",
+        )
+        self.comp_c = Competition.objects.create(
+            name="Fall Open 2026",
+            date=timezone.localdate(),
+            session=self.session_c,
+            student_designator="UTSG",
+        )
+
+        self._create_result(self.person_a, self.comp_a, 1000)
+        self._create_result(self.person_a, self.comp_b, 2000)
+        self._create_result(self.person_b, self.comp_b, 1000)
+        self._create_result(self.person_c, self.comp_c, 500)
+
+    def _create_result(self, person, competition, single):
+        return Result.objects.create(
+            person=person,
+            competition=competition,
+            event="333",
+            round=1,
+            time1=single,
+            time2=single + 100,
+            time3=single + 200,
+            time4=single + 300,
+            time5=single + 400,
+        )
+
+    def test_competitions_filter_accepts_multiple_sessions(self):
+        response = self.client.get(
+            f"/api/competitions/?session_id={self.session_a.id}&session_id={self.session_b.id}",
+        )
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+
+        data = response.json()
+        results = data.get("results", data)
+        self.assertEqual(
+            {competition["id"] for competition in results}, {self.comp_a.id, self.comp_b.id}
+        )
+
+    def test_rankings_filter_accepts_multiple_sessions(self):
+        response = self.client.get(
+            "/api/rankings/",
+            {
+                "event": "333",
+                "type": "single",
+                "session_id": [self.session_a.id, self.session_b.id],
+            },
+        )
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+
+        results = response.json()["results"]
+        self.assertEqual(
+            {result["person"] for result in results}, {self.person_a.id, self.person_b.id}
+        )
+
+    def test_records_filter_accepts_multiple_sessions(self):
+        response = self.client.get(
+            f"/api/records/?session_id={self.session_a.id}&session_id={self.session_b.id}",
+        )
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+
+        results = response.json()["333"]["single"]
+        self.assertEqual(
+            {result["person"] for result in results}, {self.person_a.id, self.person_b.id}
+        )
+
+    def test_person_results_filter_accepts_multiple_sessions(self):
+        response = self.client.get(
+            f"/api/users/{self.person_a.id}/results/"
+            f"?session_id={self.session_a.id}&session_id={self.session_b.id}",
+        )
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+
+        data = response.json()
+        competition_ids = {
+            competition["id"] for event in data["results"] for competition in event["competitions"]
+        }
+        self.assertEqual(competition_ids, {self.comp_a.id, self.comp_b.id})
 
 
 class RankingsAPIViewTests(TestCase):

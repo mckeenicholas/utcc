@@ -1,8 +1,9 @@
 <script lang="ts">
 import { onMount } from "svelte";
 import CompetitionResultsDisplay from "#lib/components/CompetitionResultsDisplay.svelte";
-import LoadingScreen from "#lib/components/LoadingScreen.svelte";
 import SelectMenu from "#lib/components/SelectMenu.svelte";
+import Skeleton from "#lib/components/Skeleton.svelte";
+import SkeletonTable from "#lib/components/SkeletonTable.svelte";
 import UofTSelector from "#lib/components/UofTSelector.svelte";
 import {
 	type Competition,
@@ -159,7 +160,11 @@ const scrollToEvent = (eventId: string) => {
 					{comp.name}
 				</h1>
 			{:else if loading}
-				<div class="h-8 w-64 animate-pulse bg-surface-muted"></div>
+				<div class="flex items-center gap-2">
+					<Skeleton class="h-4 w-20" />
+					<Skeleton class="h-4 w-24" />
+				</div>
+				<Skeleton class="mt-2 h-8 w-64 max-w-full" />
 			{/if}
 		</div>
 
@@ -207,8 +212,17 @@ const scrollToEvent = (eventId: string) => {
 
 		<!-- Main Results Section -->
 		{#if loading && !results}
-			<div class="border border-border bg-surface p-12 text-center">
-				<LoadingScreen inline message="Loading Competition Results..." />
+			<div class="space-y-6" aria-hidden="true">
+				{#each Array.from({ length: 2 }) as _, index (index)}
+					<div class="overflow-hidden border border-border bg-surface">
+						<div class="flex items-center gap-2.5 border-b border-border bg-uoft-blue px-4 py-2.5 sm:px-5">
+							<Skeleton class="h-7 w-7 bg-white/20" />
+							<Skeleton class="h-4 w-36 max-w-full bg-white/20" />
+							<Skeleton class="ml-2 h-4 w-16 bg-white/20" />
+						</div>
+						<SkeletonTable rows={5} columns={6} bordered={false} />
+					</div>
+				{/each}
 			</div>
 		{:else if hasError}
 			<div class="border border-red-200 bg-surface p-8 text-center sm:p-12 dark:border-red-900/60">

@@ -6,10 +6,11 @@ import { fetchSessions } from "#lib/competitionSessionService.js";
 import DashboardCompetitionCard from "#lib/components/DashboardCompetitionCard.svelte";
 import DashboardHeader from "#lib/components/DashboardHeader.svelte";
 import DateForm from "#lib/components/DateForm.svelte";
-import LoadingScreen from "#lib/components/LoadingScreen.svelte";
 import PaginationControls from "#lib/components/PaginationControls.svelte";
 import SelectMenu from "#lib/components/SelectMenu.svelte";
 import SessionSelector from "#lib/components/SessionSelector.svelte";
+import Skeleton from "#lib/components/Skeleton.svelte";
+import SkeletonCompetitionList from "#lib/components/SkeletonCompetitionList.svelte";
 import { type Competition, type Paginated, type Session, studentDesignatorOptions } from "#lib/types.js";
 import { BASE_URL, PAGINATION_SIZE, checkLoginStatus, toInt } from "#lib/utils.js";
 
@@ -22,25 +23,28 @@ let totalPages = $state(1);
 let hasNext = $state(false);
 let hasPrevious = $state(false);
 let totalCount = $state(0);
-let selectedSession = $state("-1");
+let selectedSession: string[] = $state([]);
 let createCompSession = $state("-1");
 let createCompDesignator = $state("UTSG");
 let allSessions: Session[] = $state([]);
 
+const createSessionOptions = $derived([
+	{ label: "No Session", value: "-1" },
+	...allSessions.map((session) => ({ label: session.name, value: session.id.toString() })),
+]);
+
 $effect(() => {
-	if (selectedSession) {
-		fetchCompetitions(currentPage, toInt(selectedSession) ?? -1);
-	}
+	fetchCompetitions(currentPage, selectedSession);
 });
 
-const fetchCompetitions = async (page = 1, sessionId = -1) => {
+const fetchCompetitions = async (page = 1, sessionIds: string[] = []) => {
 	loading = true;
 
 	const url = new URL(`${BASE_URL}/api/competitions/`);
 	url.searchParams.set("page", page.toString());
-	if (sessionId !== -1) {
-		url.searchParams.set("session_id", sessionId.toString());
-	}
+	sessionIds.forEach((sessionId) => {
+		url.searchParams.append("session_id", sessionId);
+	});
 
 	const competitionRes = await authFetch(url);
 
@@ -71,19 +75,19 @@ onMount(async () => {
 
 const goToNextPage = () => {
 	if (hasNext) {
-		fetchCompetitions(currentPage + 1, toInt(selectedSession) ?? -1);
+		fetchCompetitions(currentPage + 1, selectedSession);
 	}
 };
 
 const goToPreviousPage = () => {
 	if (hasPrevious) {
-		fetchCompetitions(currentPage - 1, toInt(selectedSession) ?? -1);
+		fetchCompetitions(currentPage - 1, selectedSession);
 	}
 };
 
 const goToPage = (pageNo: number) => {
 	if (pageNo >= 1 && pageNo <= totalPages) {
-		fetchCompetitions(pageNo, toInt(selectedSession) ?? -1);
+		fetchCompetitions(pageNo, selectedSession);
 	}
 };
 
@@ -98,7 +102,7 @@ const deleteCompetition = async (id: number) => {
 
 		if (response.ok) {
 			competitions = competitions.filter((c) => c.id !== id);
-			fetchCompetitions(currentPage, toInt(selectedSession) ?? -1);
+			fetchCompetitions(currentPage, selectedSession);
 		} else {
 			alert("Failed to delete competition");
 		}
@@ -161,12 +165,7 @@ const createCompetition = async () => {
 					<DateForm bind:selectedDate />
 				</div>
 				<div class="mb-1 block text-xs font-semibold tracking-wider text-secondary uppercase">Academic Session</div>
-				<SessionSelector
-					bind:value={createCompSession}
-					sessionData={allSessions}
-					defaultMessage="No Session"
-					class="mt-0"
-				/>
+				<SelectMenu bind:value={createCompSession} options={createSessionOptions} />
 				<div>
 					<label for="new-comp-designator" class="block text-xs font-semibold tracking-wider text-secondary uppercase"
 						>Student Designation</label
@@ -186,8 +185,12 @@ const createCompetition = async () => {
 		</div>
 
 		{#if loading}
-			<div class="border border-border bg-surface p-12 text-center">
-				<LoadingScreen message="Loading Competitions..." inline minHeight="10rem" />
+			<div class="mt-6 mb-8">
+				<div class="mb-4 flex items-center justify-between border-b border-border pb-2" aria-hidden="true">
+					<Skeleton class="h-3 w-28" />
+					<Skeleton class="h-9 w-44" />
+				</div>
+				<SkeletonCompetitionList count={4} actions={4} showEvents={false} />
 			</div>
 		{:else}
 			<div class="mt-6 mb-8">

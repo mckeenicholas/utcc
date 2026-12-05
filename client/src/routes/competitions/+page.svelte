@@ -2,13 +2,13 @@
 import { onMount } from "svelte";
 import { fetchSessions } from "#lib/competitionSessionService.js";
 import CompetitionCard from "#lib/components/CompetitionCard.svelte";
-import LoadingScreen from "#lib/components/LoadingScreen.svelte";
 import PaginationControls from "#lib/components/PaginationControls.svelte";
 import SelectMenu from "#lib/components/SelectMenu.svelte";
 import SessionSelector from "#lib/components/SessionSelector.svelte";
+import SkeletonCompetitionList from "#lib/components/SkeletonCompetitionList.svelte";
 import UofTSelector from "#lib/components/UofTSelector.svelte";
 import type { Competition, Paginated, Session, StudentStatus } from "#lib/types.js";
-import { BASE_URL, PAGINATION_SIZE, fetchJson, toInt } from "#lib/utils.js";
+import { BASE_URL, PAGINATION_SIZE, fetchJson } from "#lib/utils.js";
 
 let competitions: Competition[] = $state([]);
 let loading = $state(true);
@@ -19,7 +19,7 @@ let hasNext = $state(false);
 let hasPrevious = $state(false);
 let totalCount = $state(0);
 let allSessions: Session[] = $state([]);
-let selectedSession: string = $state("-1");
+let selectedSession: string[] = $state([]);
 let selectedDesignator: StudentStatus = $state([]);
 let selectedOrdering: string = $state("-date");
 
@@ -43,19 +43,24 @@ $effect(() => {
 });
 
 $effect(() => {
-	fetchCompetitions(currentPage, toInt(selectedSession) ?? -1, selectedDesignator, selectedOrdering);
+	fetchCompetitions(currentPage, selectedSession, selectedDesignator, selectedOrdering);
 });
 
-const fetchCompetitions = async (page = 1, sessionId = -1, designator: string[] = [], ordering = "-date") => {
+const fetchCompetitions = async (
+	page = 1,
+	sessionIds: string[] = [],
+	designator: string[] = [],
+	ordering = "-date",
+) => {
 	loading = true;
 	errorMessage = null;
 
 	try {
 		const url = new URL(`${BASE_URL}/api/competitions/`);
 		url.searchParams.set("page", page.toString());
-		if (sessionId !== -1) {
-			url.searchParams.set("session_id", sessionId.toString());
-		}
+		sessionIds.forEach((sessionId) => {
+			url.searchParams.append("session_id", sessionId);
+		});
 		if (designator.length > 0) {
 			designator.forEach((d) => {
 				url.searchParams.append("student_designator", d);
@@ -87,19 +92,19 @@ onMount(async () => {
 
 const goToNextPage = () => {
 	if (hasNext) {
-		fetchCompetitions(currentPage + 1, toInt(selectedSession) ?? -1, selectedDesignator, selectedOrdering);
+		fetchCompetitions(currentPage + 1, selectedSession, selectedDesignator, selectedOrdering);
 	}
 };
 
 const goToPreviousPage = () => {
 	if (hasPrevious) {
-		fetchCompetitions(currentPage - 1, toInt(selectedSession) ?? -1, selectedDesignator, selectedOrdering);
+		fetchCompetitions(currentPage - 1, selectedSession, selectedDesignator, selectedOrdering);
 	}
 };
 
 const goToPage = (page: number) => {
 	if (page >= 1 && page <= totalPages) {
-		fetchCompetitions(page, toInt(selectedSession) ?? -1, selectedDesignator, selectedOrdering);
+		fetchCompetitions(page, selectedSession, selectedDesignator, selectedOrdering);
 	}
 };
 </script>
@@ -135,9 +140,7 @@ const goToPage = (page: number) => {
 		</div>
 
 		{#if loading}
-			<div class="border border-border bg-surface p-12 text-center">
-				<LoadingScreen message="Loading Competitions..." inline />
-			</div>
+			<SkeletonCompetitionList count={5} />
 		{:else if errorMessage}
 			<div class="border border-red-200 bg-surface p-8 text-center sm:p-12 dark:border-red-900/60">
 				<div

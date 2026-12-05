@@ -1,27 +1,28 @@
 <script lang="ts">
 import { page } from "$app/state";
 import CompetitionResultsTable from "#lib/components/CompetitionResultsTable.svelte";
-import LoadingScreen from "#lib/components/LoadingScreen.svelte";
 import PersonalRecordsTable from "#lib/components/PersonalRecordsTable.svelte";
 import SessionSelector from "#lib/components/SessionSelector.svelte";
+import Skeleton from "#lib/components/Skeleton.svelte";
+import SkeletonTable from "#lib/components/SkeletonTable.svelte";
 import { type ProfileResponse, type Session, type UserProfileResponse, type WCAEvent } from "#lib/types.js";
 import { BASE_URL, fetchJson, generateRecordsForEvent, processPersonalRecords, sortEvents } from "#lib/utils.js";
 
 const personId = page.params.id;
 let selectedEvent: WCAEvent = $state("333");
-let selectedSession: string = $state("-1");
+let selectedSession: string[] = $state([]);
 let profileResults = $state<UserProfileResponse | null>(null);
 let allSessions: Session[] = $state([]);
 let loading = $state(true);
 let error = $state("");
 
-const fetchProfileResults = async (session_id: string) => {
+const fetchProfileResults = async (sessionIds: string[]) => {
 	try {
 		const url = new URL(`${BASE_URL}/api/users/${personId}/results/`);
 
-		if (session_id !== "-1") {
-			url.searchParams.append("session_id", session_id);
-		}
+		sessionIds.forEach((sessionId) => {
+			url.searchParams.append("session_id", sessionId);
+		});
 
 		const response = await fetchJson<ProfileResponse>(url);
 
@@ -78,8 +79,18 @@ $effect(() => {
 				<p class="mt-1 text-xs text-secondary">Could not retrieve competitor data from the server.</p>
 			</div>
 		{:else if loading}
-			<div class="border border-border bg-surface p-12 text-center">
-				<LoadingScreen message="Loading Profile..." inline minHeight="15rem" />
+			<div aria-hidden="true">
+				<div class="mb-6">
+					<Skeleton class="h-3 w-32" />
+					<Skeleton class="mt-2 h-8 w-56 max-w-full" />
+					<Skeleton class="mt-2 h-4 w-48" />
+				</div>
+				<div class="mb-6 flex items-center gap-3 border border-border bg-surface p-4 sm:p-5">
+					<Skeleton class="h-3 w-16" />
+					<Skeleton class="h-9 w-44" />
+				</div>
+				<SkeletonTable class="mb-6" rows={5} columns={3} />
+				<SkeletonTable rows={6} columns={6} />
 			</div>
 		{:else if profileResults}
 			<!-- Header -->

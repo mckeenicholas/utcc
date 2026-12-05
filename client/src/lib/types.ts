@@ -152,8 +152,8 @@ export interface RecordInstance {
 }
 
 export interface EventRecords {
-	single?: RecordInstance;
-	average?: RecordInstance;
+	single?: RecordInstance[];
+	average?: RecordInstance[];
 }
 
 export type RecordsApiResponse = Partial<Record<WCAEvent, EventRecords>>;

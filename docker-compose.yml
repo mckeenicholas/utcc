@@ -45,7 +45,6 @@ services:
     networks:
       - app-network
 
-
   db:
     image: postgres:17.4-alpine
     restart: always

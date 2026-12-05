@@ -5,11 +5,12 @@ import { page } from "$app/state";
 import authFetch from "#lib/authFetch.js";
 import CreateUserModal from "#lib/components/CreateUserModal.svelte";
 import ErrorMessage from "#lib/components/ErrorMessage.svelte";
-import LoadingScreen from "#lib/components/LoadingScreen.svelte";
 import PageHeader from "#lib/components/PageHeader.svelte";
 import ResultForm from "#lib/components/ResultForm.svelte";
 import ResultsTable from "#lib/components/ResultsTable.svelte";
 import SelectMenu from "#lib/components/SelectMenu.svelte";
+import Skeleton from "#lib/components/Skeleton.svelte";
+import SkeletonTable from "#lib/components/SkeletonTable.svelte";
 import UserSearch from "#lib/components/UserSearch.svelte";
 import { eventNames, type CompetitionResults, type Result, type User, type WCAEvent } from "#lib/types.js";
 import { BASE_URL, checkLoginStatus, fetchJson, sortEvents } from "#lib/utils.js";
@@ -282,7 +283,20 @@ const resetFormTimes = () => {
 			</div>
 			<div class="lg:col-span-3">
 				{#if loading}
-					<LoadingScreen message="Loading Competition Data" inline />
+					<div class="border border-border bg-surface p-5 sm:p-6" aria-hidden="true">
+						<Skeleton class="h-5 w-36" />
+						<div class="mt-5 space-y-5">
+							{#each Array.from({ length: 2 }) as _, index (index)}
+								<div>
+									<div class="flex items-center gap-2 border-b border-border pb-2">
+										<Skeleton class="h-4 w-4 rounded-full" />
+										<Skeleton class="h-4 w-36 max-w-full" />
+									</div>
+									<SkeletonTable class="mt-3" rows={3} columns={6} />
+								</div>
+							{/each}
+						</div>
+					</div>
 				{:else}
 					<ResultsTable {competitionResults} onEdit={editResult} onDelete={deleteResult} />
 				{/if}

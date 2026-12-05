@@ -6,7 +6,7 @@ from django.conf import settings
 from django.core.paginator import Paginator
 from django.db import IntegrityError
 from django.db.models import F, OuterRef, Subquery, Window
-from django.db.models.functions import Rank, RowNumber
+from django.db.models.functions import Rank
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from rest_framework import permissions, status, viewsets
@@ -24,7 +24,7 @@ from .serializers import (
     RecordDetailSerializer,
     ResultCreateUpdateSerializer,
 )
-from .utils import is_falsy_param, is_truthy_param
+from .utils import get_session_ids, is_falsy_param, is_truthy_param
 
 
 class CompetitionSessionViewSet(viewsets.ModelViewSet):
@@ -60,14 +60,14 @@ class CompetitionViewSet(viewsets.ModelViewSet):
             .prefetch_related("results")
             .order_by("-date")
         )
-        session_id = self.request.query_params.get("session_id")
+        session_ids = get_session_ids(self.request.query_params)
         student_designators = self.request.query_params.getlist("student_designator")
         ordering = self.request.query_params.get("ordering")
         upcoming = self.request.query_params.get("upcoming")
         has_results = self.request.query_params.get("has_results")
 
-        if session_id is not None:
-            queryset = queryset.filter(session__id=session_id)
+        if session_ids:
+            queryset = queryset.filter(session__id__in=session_ids)
 
         if student_designators:
             queryset = queryset.filter(student_designator__in=student_designators)
@@ -152,7 +152,7 @@ class CompetitionResultsAPIView(APIView):
     permission_classes = [permissions.IsAuthenticatedOrReadOnly]
 
     def get(self, request, competition_id=None, format=None):
-        session_id = request.query_params.get("session_id")
+        session_ids = get_session_ids(request.query_params)
         uoft_statuses = request.query_params.getlist("uoft")
 
         if competition_id:
@@ -161,14 +161,14 @@ class CompetitionResultsAPIView(APIView):
             competition_query = (
                 Competition.objects.filter(results__isnull=False).distinct().order_by("-date")
             )
-            if session_id:
-                competition_query = competition_query.filter(session_id=session_id)
+            if session_ids:
+                competition_query = competition_query.filter(session_id__in=session_ids)
             competition = competition_query.first()
 
             if not competition:
                 fallback_query = Competition.objects.order_by("-date")
-                if session_id:
-                    fallback_query = fallback_query.filter(session_id=session_id)
+                if session_ids:
+                    fallback_query = fallback_query.filter(session_id__in=session_ids)
                 competition = fallback_query.first()
 
             if not competition:
@@ -238,7 +238,7 @@ class RecordsListAPIView(APIView):
     permission_classes = [permissions.IsAuthenticatedOrReadOnly]
 
     def get(self, request, format=None):
-        session_id = request.query_params.get("session_id")
+        session_ids = get_session_ids(request.query_params)
         uoft_statuses = request.query_params.getlist("uoft")
 
         records = defaultdict(dict)
@@ -247,31 +247,33 @@ class RecordsListAPIView(APIView):
             Result.objects.select_related("person", "competition")
             .filter(single__gt=0)
             .annotate(
-                row_num=Window(
-                    expression=RowNumber(),
+                rank=Window(
+                    expression=Rank(),
                     partition_by=[F("event")],
                     order_by=F("single").asc(),
                 ),
             )
-            .filter(row_num=1)
+            .filter(rank=1)
+            .order_by("event", "single", "person__name", "competition__date")
         )
 
         best_averages = (
             Result.objects.select_related("person", "competition")
             .filter(average__gt=0)
             .annotate(
-                row_num=Window(
-                    expression=RowNumber(),
+                rank=Window(
+                    expression=Rank(),
                     partition_by=[F("event")],
                     order_by=F("average").asc(),
                 ),
             )
-            .filter(row_num=1)
+            .filter(rank=1)
+            .order_by("event", "average", "person__name", "competition__date")
         )
 
-        if session_id:
-            best_singles = best_singles.filter(competition__session_id=session_id)
-            best_averages = best_averages.filter(competition__session_id=session_id)
+        if session_ids:
+            best_singles = best_singles.filter(competition__session_id__in=session_ids)
+            best_averages = best_averages.filter(competition__session_id__in=session_ids)
 
         if uoft_statuses:
             mapped_statuses = []
@@ -287,11 +289,11 @@ class RecordsListAPIView(APIView):
 
         for result in best_averages:
             serializer = RecordDetailSerializer(result, context={"record_type": "average"})
-            records[result.event]["average"] = serializer.data
+            records[result.event].setdefault("average", []).append(serializer.data)
 
         for result in best_singles:
             serializer = RecordDetailSerializer(result, context={"record_type": "single"})
-            records[result.event]["single"] = serializer.data
+            records[result.event].setdefault("single", []).append(serializer.data)
 
         return Response(records)
 
@@ -300,7 +302,7 @@ class RankingsAPIView(APIView):
     permission_classes = [permissions.IsAuthenticatedOrReadOnly]
 
     def get(self, request, format=None):
-        session_id = request.query_params.get("session_id")
+        session_ids = get_session_ids(request.query_params)
         uoft_statuses = request.query_params.getlist("uoft")
 
         event = request.query_params.get("event")
@@ -322,8 +324,8 @@ class RankingsAPIView(APIView):
 
         queryset = Result.objects.select_related("person", "competition").filter(event=event)
 
-        if session_id:
-            queryset = queryset.filter(competition__session_id=session_id)
+        if session_ids:
+            queryset = queryset.filter(competition__session_id__in=session_ids)
 
         if uoft_statuses:
             mapped_statuses = []

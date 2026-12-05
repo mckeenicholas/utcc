@@ -6,7 +6,15 @@ const {
 	record,
 	eventKey,
 	type,
-}: { record: RecordInstance | undefined; eventKey: WCAEvent; type: "Single" | "Average" } = $props();
+	showType = true,
+	tied = false,
+}: {
+	record: RecordInstance | undefined;
+	eventKey: WCAEvent;
+	type: "Single" | "Average";
+	showType?: boolean;
+	tied?: boolean;
+} = $props();
 
 const recordType = $derived.by(() => {
 	if (type === "Single") {
@@ -20,7 +28,16 @@ const recordType = $derived.by(() => {
 {#if record}
 	<tr class="transition-colors hover:bg-surface-muted">
 		<td class="px-4 py-2.5 text-xs font-semibold tracking-wider whitespace-nowrap text-secondary uppercase">
-			{recordType}
+			{#if showType}
+				<span class="inline-flex items-center gap-1.5">
+					{recordType}
+					{#if tied}
+						<span class="rounded-sm bg-surface-muted px-1.5 py-0.5 text-[10px] font-medium text-secondary normal-case">
+							Tied
+						</span>
+					{/if}
+				</span>
+			{/if}
 		</td>
 
 		<td class="px-4 py-2.5 text-left text-sm font-medium whitespace-nowrap text-main">

@@ -3,8 +3,8 @@ import { onMount } from "svelte";
 import { goto } from "$app/navigation";
 import { page } from "$app/state";
 import authFetch from "#lib/authFetch.js";
-import LoadingScreen from "#lib/components/LoadingScreen.svelte";
 import ScrambleViewer from "#lib/components/ScrambleViewer.svelte";
+import Skeleton from "#lib/components/Skeleton.svelte";
 import { type ScrambleResponse, eventNames } from "#lib/types.js";
 import { BASE_URL } from "#lib/utils.js";
 
@@ -49,8 +49,19 @@ onMount(fetchScrambles);
 <div class="py-8 pb-16">
 	<div class="mx-auto max-w-4xl px-4 sm:px-6">
 		{#if loading}
-			<div class="border border-border bg-surface p-12 text-center">
-				<LoadingScreen message="Loading Scrambles..." inline minHeight="15rem" />
+			<div aria-hidden="true">
+				<div class="mb-6 flex flex-col gap-2">
+					<Skeleton class="h-3 w-36" />
+					<Skeleton class="h-8 w-2/3 max-w-xl" />
+				</div>
+				<div class="border border-border bg-surface p-6">
+					<Skeleton class="mx-auto h-64 w-full max-w-3xl" />
+					<div class="mt-6 flex flex-wrap justify-center gap-2">
+						{#each Array.from({ length: 5 }) as _, index (index)}
+							<Skeleton class="h-9 w-24" />
+						{/each}
+					</div>
+				</div>
 			</div>
 		{:else if compData}
 			<div class="mb-6 flex flex-col gap-2">

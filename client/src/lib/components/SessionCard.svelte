@@ -3,7 +3,7 @@ import { Portal } from "bits-ui";
 import type { Competition, Session } from "#lib/types.js";
 import { BASE_URL, fetchJson, formatCompetitionDate } from "#lib/utils.js";
 import DateForm from "./DateForm.svelte";
-import LoadingScreen from "./LoadingScreen.svelte";
+import Skeleton from "./Skeleton.svelte";
 
 interface Props {
 	session: Session;
@@ -160,7 +160,14 @@ const handleSave = () => {
 				</div>
 				<div class="p-5 text-sm text-main">
 					{#if competitionsLoading}
-						<LoadingScreen inline message="Loading Competitions..." minHeight="5rem" />
+						<div class="space-y-3 py-1" aria-hidden="true">
+							{#each Array.from({ length: 3 }) as _, index (index)}
+								<div class="flex items-center gap-3">
+									<Skeleton class="h-3 w-20" />
+									<Skeleton class="h-3 flex-1" />
+								</div>
+							{/each}
+						</div>
 					{:else if sessionCompetitions.length > 0}
 						<ul class="divide-y divide-border">
 							{#each sessionCompetitions as competition (competition.id)}

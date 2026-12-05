@@ -2,7 +2,7 @@
 import { onMount } from "svelte";
 import { goto } from "$app/navigation";
 import DashboardHeader from "#lib/components/DashboardHeader.svelte";
-import LoadingScreen from "#lib/components/LoadingScreen.svelte";
+import Skeleton from "#lib/components/Skeleton.svelte";
 import { checkLoginStatus } from "#lib/utils.js";
 
 let loading = $state(true);
@@ -20,8 +20,23 @@ onMount(async () => {
 </script>
 
 {#if loading}
-	<div class="py-16 text-center">
-		<LoadingScreen message="Loading Dashboard..." inline />
+	<div class="py-8 pb-16">
+		<div class="mx-auto max-w-5xl px-4 sm:px-6">
+			<div class="border-b border-border pb-5" aria-hidden="true">
+				<Skeleton class="h-8 w-64 max-w-full" />
+			</div>
+			<div class="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3" aria-hidden="true">
+				{#each Array.from({ length: 3 }) as _, index (index)}
+					<div class="border border-border bg-surface p-5">
+						<Skeleton class="h-8 w-8" />
+						<Skeleton class="mt-4 h-5 w-32 max-w-full" />
+						<Skeleton class="mt-3 h-3 w-full" />
+						<Skeleton class="mt-2 h-3 w-4/5" />
+						<Skeleton class="mt-5 h-4 w-32" />
+					</div>
+				{/each}
+			</div>
+		</div>
 	</div>
 {:else}
 	<div class="py-8 pb-16">

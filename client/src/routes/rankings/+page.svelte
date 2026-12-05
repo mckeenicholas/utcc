@@ -1,8 +1,8 @@
 <script lang="ts">
 import { SvelteURLSearchParams } from "svelte/reactivity";
-import LoadingScreen from "#lib/components/LoadingScreen.svelte";
 import PaginationControls from "#lib/components/PaginationControls.svelte";
 import RankingSelector from "#lib/components/RankingSelector.svelte";
+import SkeletonTable from "#lib/components/SkeletonTable.svelte";
 import {
 	type Paginated,
 	type RecordInstance,
@@ -18,7 +18,7 @@ let previousEvent: WCAEvent = $state("333");
 let isAverage = $state(false);
 let showAllResults = $state(false);
 let pageNum = $state(1);
-let selectedSession: string = $state("-1");
+let selectedSession: string[] = $state([]);
 let uoftStudentStatus: StudentStatus = $state([]);
 let results: Paginated<RecordInstance> | null = $state(null);
 let loading = $state(true);
@@ -81,10 +81,6 @@ $effect(() => {
 });
 
 $effect(() => {
-	if (!selectedSession) {
-		return;
-	}
-
 	const urlParams = new SvelteURLSearchParams({
 		all: showAllResults.toString(),
 		event: selectedEvent,
@@ -92,9 +88,9 @@ $effect(() => {
 		type: isAverage ? "average" : "single",
 	});
 
-	if (selectedSession !== "-1") {
-		urlParams.append("session_id", selectedSession);
-	}
+	selectedSession.forEach((sessionId) => {
+		urlParams.append("session_id", sessionId);
+	});
 	if (uoftStudentStatus.length > 0) {
 		uoftStudentStatus.forEach((status) => {
 			urlParams.append("uoft", status);
@@ -130,8 +126,8 @@ $effect(() => {
 
 		<div class="mt-6 overflow-x-auto border border-border bg-surface">
 			{#if loading}
-				<div class="p-12 text-center">
-					<LoadingScreen message="Loading Rankings for {eventName}" inline />
+				<div class="p-4 sm:p-5">
+					<SkeletonTable rows={10} columns={4 + (isAverage ? (eventSolves[selectedEvent] ?? 5) : 0)} bordered={false} />
 				</div>
 			{:else if results?.results.length}
 				<table class="min-w-full divide-y divide-border">

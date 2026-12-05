@@ -12,6 +12,7 @@ from rest_framework.views import APIView
 
 from results.models import CompetitionSession, Result
 from results.serializers import CompetitionSessionSerializer
+from results.utils import get_session_ids
 
 from .models import Person
 from .serializers import PersonSerializer
@@ -85,7 +86,7 @@ class PersonResultsAPIView(APIView):
 
     def get(self, request, person_id, format=None):
         person = get_object_or_404(Person, id=person_id)
-        session_id = request.query_params.get("session_id")
+        session_ids = get_session_ids(request.query_params)
 
         results_qs = (
             Result.objects.filter(person=person.id)
@@ -93,15 +94,27 @@ class PersonResultsAPIView(APIView):
             .order_by("event", "-competition__date", "round")
         )
 
-        if session_id:
-            results_qs = results_qs.filter(competition__session_id=session_id)
+        if session_ids:
+            results_qs = results_qs.filter(competition__session_id__in=session_ids)
 
         results_list = list(results_qs)
+
+        person_sessions = (
+            CompetitionSession.objects.filter(competition__results__person=person)
+            .distinct()
+            .order_by("start_date")
+        )
+
+        sessions_data = CompetitionSessionSerializer(person_sessions, many=True)
 
         if not results_list:
             return Response(
                 {
-                    "person": {"id": person.id, "name": person.name},
+                    "person": {
+                        "id": person.id,
+                        "name": person.name,
+                        "sessions": sessions_data.data,
+                    },
                     "records": {},
                     "results": [],
                 },
@@ -111,14 +124,6 @@ class PersonResultsAPIView(APIView):
         best_times = self._calculate_best_times(results_list)
 
         event_list = self._group_results_by_event(results_list)
-
-        person_sessions = (
-            CompetitionSession.objects.filter(competition__results__person=person)
-            .distinct()
-            .order_by("start_date")
-        )
-
-        sessions_data = CompetitionSessionSerializer(person_sessions, many=True)
 
         return Response(
             {

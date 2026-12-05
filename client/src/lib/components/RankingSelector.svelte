@@ -11,7 +11,7 @@ interface Props {
 	isAverage: boolean;
 	selectedEvent: WCAEvent;
 	showAll: boolean;
-	session: string;
+	session: string[];
 	studentStatus: StudentStatus;
 }
 

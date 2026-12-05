@@ -1,9 +1,10 @@
 <script lang="ts">
 import { onMount } from "svelte";
 import { page } from "$app/state";
-import LoadingScreen from "#lib/components/LoadingScreen.svelte";
 import PaginationControls from "#lib/components/PaginationControls.svelte";
 import PublicUserCard from "#lib/components/PublicUserCard.svelte";
+import Skeleton from "#lib/components/Skeleton.svelte";
+import SkeletonUserGrid from "#lib/components/SkeletonUserGrid.svelte";
 import type { User } from "#lib/types.js";
 import { fetchUsers, searchUsersByName } from "#lib/userService.js";
 import { PAGINATION_SIZE } from "#lib/utils.js";
@@ -121,12 +122,11 @@ $effect(() => {
 
 		<!-- Competitors Grid & Results -->
 		{#if loading}
-			<div class="border border-border bg-surface p-12 text-center">
-				<LoadingScreen
-					message={isSearching ? "Searching competitors..." : "Loading competitors..."}
-					inline={true}
-					minHeight="10rem"
-				/>
+			<div aria-hidden="true">
+				<div class="mb-3 flex items-center border-b border-border pb-2">
+					<Skeleton class="h-3 w-32" />
+				</div>
+				<SkeletonUserGrid count={9} />
 			</div>
 		{:else if users.length > 0}
 			<div>

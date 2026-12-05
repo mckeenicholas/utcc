@@ -3,9 +3,9 @@ import { onMount } from "svelte";
 import { goto } from "$app/navigation";
 import { page } from "$app/state";
 import authFetch from "#lib/authFetch.js";
-import LoadingScreen from "#lib/components/LoadingScreen.svelte";
 import ScrambleCard from "#lib/components/ScrambleCard.svelte";
 import SelectMenu from "#lib/components/SelectMenu.svelte";
+import Skeleton from "#lib/components/Skeleton.svelte";
 import { eventNames, eventListIdx, eventSolves, type CompetitionScrambleSets, type WCAEvent } from "#lib/types.js";
 import { BASE_URL } from "#lib/utils.js";
 
@@ -164,7 +164,31 @@ const updateVisibility = async (setId: number, visibility: boolean) => {
 
 		<!-- Existing Scrambles Section -->
 		{#if loading}
-			<LoadingScreen message="Loading Scrambles" inline />
+			<div class="mt-4 mb-8" aria-hidden="true">
+				<Skeleton class="mb-4 h-6 w-52 max-w-full" />
+				<div class="space-y-4">
+					{#each Array.from({ length: 2 }) as _, group (group)}
+						<div class="divide-y divide-border border border-border bg-surface">
+							<div class="flex items-center gap-4 bg-surface-subtle p-2.5 ps-4">
+								<Skeleton class="h-3 w-28 max-w-full" />
+								<Skeleton class="h-3 w-12" />
+							</div>
+							{#each Array.from({ length: 2 }) as _, row (row)}
+								<div class="flex items-center justify-between gap-4 p-4">
+									<div class="min-w-0 flex-1 space-y-2">
+										<Skeleton class="h-4 w-36 max-w-full" />
+										<Skeleton class="h-3 w-24" />
+									</div>
+									<div class="flex shrink-0 gap-2">
+										<Skeleton class="h-7 w-16" />
+										<Skeleton class="h-7 w-16" />
+									</div>
+								</div>
+							{/each}
+						</div>
+					{/each}
+				</div>
+			</div>
 		{:else}
 			<div class="mt-4 mb-8">
 				<div class="mb-4">

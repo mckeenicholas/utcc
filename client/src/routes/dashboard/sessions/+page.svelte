@@ -4,8 +4,9 @@ import { goto } from "$app/navigation";
 import { createSession, deleteSession, fetchSessions, updateSession } from "#lib/competitionSessionService.js";
 import AddSessionForm from "#lib/components/AddSessionForm.svelte";
 import DashboardHeader from "#lib/components/DashboardHeader.svelte";
-import LoadingScreen from "#lib/components/LoadingScreen.svelte";
 import SessionCard from "#lib/components/SessionCard.svelte";
+import Skeleton from "#lib/components/Skeleton.svelte";
+import SkeletonList from "#lib/components/SkeletonList.svelte";
 import type { Session } from "#lib/types.js";
 import { checkLoginStatus } from "#lib/utils.js";
 
@@ -93,8 +94,11 @@ const handleDeleteSession = async (sessionId: number) => {
 		<AddSessionForm onAddSession={handleAddSession} />
 
 		{#if loading}
-			<div class="border border-border bg-surface p-12 text-center">
-				<LoadingScreen message={isSearching ? "Searching..." : "Loading sessions..."} inline minHeight="10rem" />
+			<div class="mt-6" aria-hidden="true">
+				<div class="mb-3 flex items-center border-b border-border pb-2">
+					<Skeleton class="h-3 w-28" />
+				</div>
+				<SkeletonList count={4} actions={3} />
 			</div>
 		{:else if sessions.length > 0}
 			<div class="mt-6 space-y-3">

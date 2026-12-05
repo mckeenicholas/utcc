@@ -3,8 +3,9 @@ import { onMount } from "svelte";
 import { goto } from "$app/navigation";
 import AddUserForm from "#lib/components/AddUserForm.svelte";
 import DashboardHeader from "#lib/components/DashboardHeader.svelte";
-import LoadingScreen from "#lib/components/LoadingScreen.svelte";
 import PaginationControls from "#lib/components/PaginationControls.svelte";
+import Skeleton from "#lib/components/Skeleton.svelte";
+import SkeletonList from "#lib/components/SkeletonList.svelte";
 import UserCard from "#lib/components/UserCard.svelte";
 import type { User } from "#lib/types.js";
 import { createUser, deleteUserById, fetchUsers, searchUsersByName, updateUser } from "#lib/userService.js";
@@ -167,8 +168,11 @@ const handleDeleteUser = async (userId: number) => {
 		</div>
 
 		{#if loading}
-			<div class="border border-border bg-surface p-12 text-center">
-				<LoadingScreen message={isSearching ? "Searching..." : "Loading users..."} inline minHeight="10rem" />
+			<div aria-hidden="true">
+				<div class="mb-3 flex items-center border-b border-border pb-2">
+					<Skeleton class="h-3 w-28" />
+				</div>
+				<SkeletonList count={5} actions={2} />
 			</div>
 		{:else if users.length > 0}
 			<div class="space-y-3">

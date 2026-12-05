@@ -3,7 +3,8 @@ import { onMount } from "svelte";
 import { page } from "$app/state";
 import CompetitionResultsDisplay from "#lib/components/CompetitionResultsDisplay.svelte";
 import CompetitionScrambleTable from "#lib/components/CompetitionScrambleTable.svelte";
-import LoadingScreen from "#lib/components/LoadingScreen.svelte";
+import Skeleton from "#lib/components/Skeleton.svelte";
+import SkeletonTable from "#lib/components/SkeletonTable.svelte";
 import UofTSelector from "#lib/components/UofTSelector.svelte";
 import type { CompetitionResults, StudentStatus } from "#lib/types.js";
 import { BASE_URL, fetchJson, formatCompetitionDate } from "#lib/utils.js";
@@ -65,8 +66,28 @@ const filteredResults: CompetitionResults | null = $derived.by(() => {
 <div class="py-8 pb-16">
 	<div class="mx-auto max-w-6xl px-4 sm:px-6">
 		{#if loading}
-			<div class="border border-border bg-surface p-12 text-center">
-				<LoadingScreen message="Loading Results..." inline={true} minHeight="20rem" />
+			<div aria-hidden="true">
+				<div class="mb-6">
+					<div class="flex items-center gap-2">
+						<Skeleton class="h-4 w-28" />
+						<Skeleton class="h-4 w-20" />
+					</div>
+					<Skeleton class="mt-2 h-8 w-2/3 max-w-xl" />
+				</div>
+				<div class="mb-6 flex flex-wrap gap-4 border border-border bg-surface p-4 sm:p-5">
+					<Skeleton class="h-9 w-44" />
+					<Skeleton class="h-9 w-44" />
+				</div>
+				<div class="mb-6 flex flex-wrap gap-2">
+					{#each Array.from({ length: 5 }) as _, index (index)}
+						<Skeleton class="h-8 w-24" />
+					{/each}
+				</div>
+				<div class="space-y-6">
+					{#each Array.from({ length: 2 }) as _, index (index)}
+						<SkeletonTable rows={4} columns={6} />
+					{/each}
+				</div>
 			</div>
 		{:else if !hasError && filteredResults}
 			<div class="mb-6">

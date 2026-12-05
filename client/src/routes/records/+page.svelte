@@ -1,9 +1,10 @@
 <script lang="ts">
 import { onMount } from "svelte";
 import { fetchSessions } from "#lib/competitionSessionService.js";
-import LoadingScreen from "#lib/components/LoadingScreen.svelte";
 import RecordRow from "#lib/components/RecordRow.svelte";
 import SessionSelector from "#lib/components/SessionSelector.svelte";
+import Skeleton from "#lib/components/Skeleton.svelte";
+import SkeletonTable from "#lib/components/SkeletonTable.svelte";
 import UofTSelector from "#lib/components/UofTSelector.svelte";
 import {
 	eventNames,
@@ -14,19 +15,19 @@ import {
 	type StudentStatus,
 	type WCAEvent,
 } from "#lib/types.js";
-import { fetchJson, recordsURL, sortEvents, toInt } from "#lib/utils.js";
+import { fetchJson, recordsURL, sortEvents } from "#lib/utils.js";
 
 let recordsAPIResponse: RecordsApiResponse | null = $state(null);
-let selectedSession: string = $state("-1");
+let selectedSession: string[] = $state([]);
 let studentStatus: StudentStatus = $state([]);
 let sessions: Session[] = $state([]);
 let loading = $state(true);
 
-const sessionRecordsURL = (sessionId: number, uoftStatus: StudentStatus) => {
+const sessionRecordsURL = (sessionIds: string[], uoftStatus: StudentStatus) => {
 	const url = new URL(recordsURL);
-	if (sessionId !== -1) {
-		url.searchParams.set("session_id", sessionId.toString());
-	}
+	sessionIds.forEach((sessionId) => {
+		url.searchParams.append("session_id", sessionId);
+	});
 
 	if (uoftStatus.length > 0) {
 		uoftStatus.forEach((status) => {
@@ -38,13 +39,13 @@ const sessionRecordsURL = (sessionId: number, uoftStatus: StudentStatus) => {
 };
 
 $effect(() => {
-	fetchRecords(toInt(selectedSession) ?? -1, studentStatus);
+	fetchRecords(selectedSession, studentStatus);
 });
 
-const fetchRecords = async (sessionId: number, uoftStatus: StudentStatus) => {
+const fetchRecords = async (sessionIds: string[], uoftStatus: StudentStatus) => {
 	try {
 		loading = true;
-		recordsAPIResponse = await fetchJson<RecordsApiResponse>(sessionRecordsURL(sessionId, uoftStatus));
+		recordsAPIResponse = await fetchJson<RecordsApiResponse>(sessionRecordsURL(sessionIds, uoftStatus));
 	} catch (error) {
 		console.error("Failed to fetch records:", error);
 	} finally {
@@ -94,8 +95,16 @@ const recordsDisplay = $derived.by(() => {
 		</div>
 
 		{#if loading}
-			<div class="border border-border bg-surface p-12 text-center">
-				<LoadingScreen message="Loading Records..." inline />
+			<div class="space-y-6" aria-hidden="true">
+				{#each Array.from({ length: 3 }) as _, index (index)}
+					<div class="overflow-hidden border border-border bg-surface">
+						<div class="flex items-center gap-2.5 border-b border-border bg-surface-subtle px-4 py-2.5 sm:px-5">
+							<Skeleton class="h-4 w-4 rounded-full" />
+							<Skeleton class="h-4 w-36 max-w-full" />
+						</div>
+						<SkeletonTable rows={2} columns={9} bordered={false} />
+					</div>
+				{/each}
 			</div>
 		{:else if recordsDisplay.length > 0}
 			<div class="space-y-6">
@@ -132,10 +141,26 @@ const recordsDisplay = $derived.by(() => {
 								</thead>
 								<tbody class="divide-y divide-border bg-surface">
 									{#if eventRecords.single}
-										<RecordRow record={eventRecords.single} {eventKey} type="Single" />
+										{#each eventRecords.single as record, idx (record.person + "-" + record.competition_id + "-" + idx)}
+											<RecordRow
+												{record}
+												{eventKey}
+												type="Single"
+												showType={idx === 0}
+												tied={eventRecords.single.length > 1}
+											/>
+										{/each}
 									{/if}
 									{#if eventRecords.average}
-										<RecordRow record={eventRecords.average} {eventKey} type="Average" />
+										{#each eventRecords.average as record, idx (record.person + "-" + record.competition_id + "-" + idx)}
+											<RecordRow
+												{record}
+												{eventKey}
+												type="Average"
+												showType={idx === 0}
+												tied={eventRecords.average.length > 1}
+											/>
+										{/each}
 									{/if}
 								</tbody>
 							</table>

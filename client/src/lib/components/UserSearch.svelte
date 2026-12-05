@@ -1,6 +1,7 @@
 <script lang="ts">
 import type { User } from "#lib/types.js";
 import { searchUsersByName } from "#lib/userService.js";
+import Skeleton from "./Skeleton.svelte";
 
 interface Props {
 	value: string;
@@ -112,7 +113,14 @@ const handleBlur = () => {
 	{#if showDropdown && searchTerm.trim()}
 		<div class="absolute z-10 mt-1 max-h-60 w-full overflow-y-auto rounded-sm border border-border bg-surface py-1">
 			{#if loading}
-				<div class="px-3 py-2 text-sm text-secondary">Searching...</div>
+				<div class="space-y-1 py-1" aria-hidden="true">
+					{#each Array.from({ length: 3 }) as _, index (index)}
+						<div class="flex items-center gap-2 px-3 py-2">
+							<Skeleton class="h-3 w-3 shrink-0" />
+							<Skeleton class="h-3 w-40 max-w-full" />
+						</div>
+					{/each}
+				</div>
 			{:else if searchResults.length > 0}
 				{#each searchResults as user, index (user.id)}
 					<button
