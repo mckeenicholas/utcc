@@ -38,6 +38,7 @@ class RoundScrambleSet(APIView):
             "competition": competition.name,
             "event": scramble_set.event,
             "round": scramble_set.round,
+            "scramble_set": scramble_set.scramble_set,
             "scrambles": serializer.data,
         }
 

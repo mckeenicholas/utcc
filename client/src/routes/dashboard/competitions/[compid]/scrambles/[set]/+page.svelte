@@ -93,6 +93,7 @@ onMount(fetchScrambles);
 				</a>
 				<h1 class="text-2xl font-bold tracking-tight text-main sm:text-3xl">
 					{compData.competition}: {eventNames[compData.event]} Round {compData.round}
+					<span class="text-secondary"> &middot; Scramble Set {compData.scramble_set}</span>
 				</h1>
 			</div>
 

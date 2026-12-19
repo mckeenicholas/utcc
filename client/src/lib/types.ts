@@ -233,6 +233,7 @@ export interface ScrambleResponse {
 	competition: string;
 	event: WCAEvent;
 	round: number;
+	scramble_set: number;
 	scrambles: Scramble[];
 }
 

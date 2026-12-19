@@ -20,13 +20,13 @@ const cubeImageMaxWidth = $derived(cubeImageMaxHeight * 1.33);
 </script>
 
 <div>
-	<table class="border-collapse border border-border">
+	<table class="border-collapse border-2 border-border">
 		<tbody>
 			{#each scrambles as scramble, idx (idx)}
 				{@const scrambleFormatted = formatScramble(scramble, event)}
 				<tr>
-					<td class="w-12 border-r border-b border-border text-center font-mono text-xl text-main">{idx + 1}</td>
-					<td class="border-r border-b border-border p-2 leading-6">
+					<td class="w-12 border-r-2 border-b-2 border-border text-center font-mono text-xl text-main">{idx + 1}</td>
+					<td class="border-r-2 border-b-2 border-border p-2 leading-6">
 						<div bind:clientHeight={scrambleCellHeights[idx]}>
 							{#each scrambleFormatted.lines as scrambleLine, i (i)}
 								<p
@@ -38,7 +38,7 @@ const cubeImageMaxWidth = $derived(cubeImageMaxHeight * 1.33);
 							{/each}
 						</div>
 					</td>
-					<td class="border-r border-b border-border">
+					<td class="border-r-2 border-b-2 border-border">
 						<CubeViewer
 							alg={scramble.toString()}
 							eventId={event}
@@ -52,13 +52,13 @@ const cubeImageMaxWidth = $derived(cubeImageMaxHeight * 1.33);
 		</tbody>
 	</table>
 
-	<table class="mt-4 border-collapse border border-border">
+	<table class="mt-4 border-collapse border-2 border-border">
 		<tbody>
 			{#each extras as scramble, idx (idx)}
 				{@const scrambleFormatted = formatScramble(scramble, event)}
 				<tr>
-					<td class="w-12 border-r border-b border-border text-center font-mono text-xl text-main">E{idx + 1}</td>
-					<td class="border-r border-b border-border p-2 leading-6">
+					<td class="w-12 border-r-2 border-b-2 border-border text-center font-mono text-xl text-main">E{idx + 1}</td>
+					<td class="border-r-2 border-b-2 border-border p-2 leading-6">
 						<div bind:clientHeight={extraCellHeights[idx]}>
 							{#each scrambleFormatted.lines as scrambleLine, i (i)}
 								<p
@@ -70,7 +70,7 @@ const cubeImageMaxWidth = $derived(cubeImageMaxHeight * 1.33);
 							{/each}
 						</div>
 					</td>
-					<td class="-m-2 border-r border-b border-border">
+					<td class="-m-2 border-r-2 border-b-2 border-border">
 						<CubeViewer
 							alg={scramble.toString()}
 							eventId={event}
