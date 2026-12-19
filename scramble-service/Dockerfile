@@ -1,12 +1,27 @@
-FROM gradle:8.14.8-jdk17-noble AS builder
+FROM oven/bun AS build
 
-COPY . /home/gradle/project
-WORKDIR /home/gradle/project
+WORKDIR /app
 
-RUN gradle bootJar --no-daemon
+COPY package.json bun.lock ./
 
-FROM eclipse-temurin:17.0.21.1_2-jre-noble
+RUN bun install --frozen-lockfile --production
 
-COPY --from=builder /home/gradle/project/build/libs/*.jar app.jar
+COPY src ./src
 
-ENTRYPOINT ["java", "-jar", "/app.jar"]
+RUN bun build src/index.ts --minify --target bun --outdir dist \
+    && bun build node_modules/cubing/dist/lib/cubing/chunks/search-worker-entry.js --minify --target bun --outdir dist
+
+FROM oven/bun:alpine
+
+WORKDIR /app
+
+ENV NODE_ENV=production
+ENV PORT=8080
+
+COPY --from=build --chown=bun:bun /app/dist ./dist
+
+EXPOSE 8080
+
+USER bun
+
+CMD ["bun", "run", "dist/index.js"]
