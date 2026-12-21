@@ -1,60 +1,40 @@
 services:
-  backend:
-    image: utcc-backend
+  migrate:
+    image: utcc-app
     pull_policy: never
-    container_name: utcc-backend
+    container_name: utcc-migrate
     env_file: backend.env
     depends_on:
       db:
-        condition: service_started
-      scramble-service:
         condition: service_healthy
     build:
-      context: ./backend
-      dockerfile: Dockerfile
-    networks:
-      - app-network
-    ports:
-      - 8000:8000
-
-  client:
-    image: utcc-client
-    pull_policy: never
-    container_name: utcc-client
-    build:
-      context: ./client
+      context: .
       dockerfile: Dockerfile
       target: runner
-    depends_on:
-      - backend
-    ports:
-      - 80:80
+    command: ["sh", "-c", "bun run db:migrate && bun run db:verify"]
     networks:
       - app-network
 
-  scramble-service:
-    image: utcc-scramble-service
+  app:
+    image: utcc-app
     pull_policy: never
-    container_name: utcc-scramble-generator
-    build:
-      context: ./scramble-service
-      dockerfile: Dockerfile
-    ports:
-      - 8080:8080
+    container_name: utcc-app
+    env_file: backend.env
     environment:
-      PORT: "8080"
-    healthcheck:
-      test:
-        [
-          "CMD",
-          "bun",
-          "-e",
-          "fetch('http://127.0.0.1:8080/health').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))",
-        ]
-      interval: 5s
-      timeout: 5s
-      retries: 10
-      start_period: 10s
+      NODE_ENV: production
+      HOST: 0.0.0.0
+      PORT: "3000"
+      # Override with ORIGIN=http://localhost for plain-HTTP local runs.
+      ORIGIN: ${ORIGIN:-https://utcc.nmckee.org}
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: runner
+    ports:
+      - 80:3000
     restart: unless-stopped
     networks:
       - app-network
@@ -66,6 +46,11 @@ services:
       - backend.env
     volumes:
       - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
     networks:
       - app-network
 

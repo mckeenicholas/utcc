@@ -1,0 +1,51 @@
+{
+	"name": "client",
+	"version": "0.0.1",
+	"private": true,
+	"type": "module",
+	"imports": {
+		"#lib": "./src/lib/index.js",
+		"#lib/*": "./src/lib/*"
+	},
+	"scripts": {
+		"dev": "bun --bun vite dev",
+		"build": "bun --bun vite build",
+		"preview": "bun --bun vite preview",
+		"check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
+		"check:watch": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --watch",
+		"db:create-admin": "bun scripts/db/create-admin.ts",
+		"db:drop-legacy": "bun scripts/db/drop-legacy.ts",
+		"db:generate": "drizzle-kit generate",
+		"db:migrate": "bun scripts/db/migrate.ts",
+		"db:verify": "bun scripts/db/verify.ts",
+		"format": "bun fmt",
+		"lint": "bun fmt --check && bun lint --no-script",
+		"lint:fix": "bun lint --no-script --fix",
+		"start": "bun ./build",
+		"format:check": "bun fmt --check"
+	},
+	"dependencies": {
+		"@cubing/icons": "^3.1.0",
+		"@internationalized/date": "^3.12.4",
+		"@tailwindcss/vite": "^4.3.5",
+		"@wca/helpers": "^2.0.0",
+		"bits-ui": "^2.23.0",
+		"cubing": "0.66.1",
+		"drizzle-orm": "^0.45.4",
+		"scramble-display": "^0.59.1"
+	},
+	"devDependencies": {
+		"@sveltejs/adapter-bun": "^1.0.3",
+		"@sveltejs/kit": "^3.5.0",
+		"@sveltejs/vite-plugin-svelte": "7.3.3",
+		"@types/bun": "^1.5.0",
+		"@typescript/native": "npm:typescript@7",
+		"drizzle-kit": "^0.31.11",
+		"svelte": "^5.60.2",
+		"svelte-check": "^4.7.9",
+		"tailwindcss": "^4.3.5",
+		"typescript": "~6",
+		"vite": "^8.4.1"
+	},
+	"packageManager": "bun@1.4.5"
+}

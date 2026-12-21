@@ -1,0 +1,20 @@
+[fmt]
+ignorePatterns = ["package-lock.json", "bun.lock"]
+printWidth = 120
+useTabs = true
+sortPackageJson = true
+
+[fmt.sortImports]
+groups = ["svelte", "app", ["value-builtin", "value-external"], "lib", "unknown"]
+newlinesBetween = false
+customGroups = [
+	{ groupName = "svelte", elementNamePattern = ["svelte", "svelte/*"] },
+	{ groupName = "app", elementNamePattern = ["$app", "$app/*"] },
+	{ groupName = "lib", elementNamePattern = ["$lib", "$lib/*"] },
+]
+
+[fmt.sortTailwindcss]
+stylesheet = "./src/app.css"
+
+[fmt.svelte]
+indentScriptAndStyle = false
