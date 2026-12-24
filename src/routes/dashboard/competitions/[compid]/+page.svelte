@@ -9,6 +9,7 @@ import SelectMenu from "#lib/components/SelectMenu.svelte";
 import Skeleton from "#lib/components/Skeleton.svelte";
 import SkeletonTable from "#lib/components/SkeletonTable.svelte";
 import UserSearch from "#lib/components/UserSearch.svelte";
+import { createDelayedLoading } from "#lib/delayedLoading.svelte.js";
 import { deleteResultAction, saveResultAction } from "#lib/remote/admin.remote.js";
 import { competitionResults as loadCompetitionResultsQuery } from "#lib/remote/data.remote.js";
 import { loadQuery } from "#lib/remote/load-query.js";
@@ -18,7 +19,7 @@ import { eventSelectOptions, getErrorMessage } from "#lib/utils.js";
 let { data } = $props();
 const compId = $derived(String(data.compId));
 let competitionResults: CompetitionResults | null = $state(untrack(() => data.competitionResults));
-let loading = $state(false);
+const loading = createDelayedLoading();
 let submitting = $state(false);
 let errorMessage = $state<string | null>(null);
 let editingResult: Result | null = $state(null);
@@ -43,7 +44,7 @@ const eventOptions = eventSelectOptions;
 
 const fetchData = async (background = true) => {
 	if (background) {
-		loading = true;
+		loading.start();
 	}
 	try {
 		competitionResults = await loadQuery(
@@ -52,7 +53,7 @@ const fetchData = async (background = true) => {
 	} catch {
 		errorMessage = "Failed to load competition data.";
 	} finally {
-		loading = false;
+		loading.stop();
 	}
 };
 
@@ -83,11 +84,11 @@ $effect(() => {
 
 	const existing = findResult(selectedPersonId, formData.event, formData.round);
 	if (existing) {
-		formData.time1 = existing.times[0] || 0;
-		formData.time2 = existing.times[1] || 0;
-		formData.time3 = existing.times[2] || 0;
-		formData.time4 = existing.times[3] || 0;
-		formData.time5 = existing.times[4] || 0;
+		formData.time1 = existing.times[0] ?? 0;
+		formData.time2 = existing.times[1] ?? 0;
+		formData.time3 = existing.times[2] ?? 0;
+		formData.time4 = existing.times[3] ?? 0;
+		formData.time5 = existing.times[4] ?? 0;
 		// Convert to the Result format for editing
 		editingResult = {
 			average: existing.average,
@@ -98,11 +99,11 @@ $effect(() => {
 			person_name: existing.person_name,
 			round: formData.round,
 			single: existing.single,
-			time1: existing.times[0] || 0,
-			time2: existing.times[1] || 0,
-			time3: existing.times[2] || 0,
-			time4: existing.times[3] || 0,
-			time5: existing.times[4] || 0,
+			time1: formData.time1,
+			time2: formData.time2,
+			time3: formData.time3,
+			time4: formData.time4,
+			time5: formData.time5,
 		};
 	} else {
 		resetFormTimes();
@@ -266,7 +267,7 @@ const resetFormTimes = () => {
 				</div>
 			</div>
 			<div class="lg:col-span-3">
-				{#if loading}
+				{#if loading.visible}
 					<div class="border border-border bg-surface p-5 sm:p-6" aria-hidden="true">
 						<Skeleton class="h-5 w-36" />
 						<div class="mt-5 space-y-5">

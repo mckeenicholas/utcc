@@ -5,6 +5,7 @@ import SelectMenu from "#lib/components/SelectMenu.svelte";
 import Skeleton from "#lib/components/Skeleton.svelte";
 import SkeletonTable from "#lib/components/SkeletonTable.svelte";
 import UofTSelector from "#lib/components/UofTSelector.svelte";
+import { createDelayedLoading } from "#lib/delayedLoading.svelte.js";
 import { competitionResults } from "#lib/remote/data.remote.js";
 import { loadQuery } from "#lib/remote/load-query.js";
 import { filterResultsByStudentStatus } from "#lib/results.js";
@@ -23,7 +24,7 @@ const competitionList: Competition[] | null = $derived(data.competitionList);
 let selectedCompetitionId = $state<number | null>(untrack(() => data.results?.competition.id ?? null));
 let selectedCompValue = $state<string>(untrack(() => data.results?.competition.id?.toString() ?? ""));
 let studentStatus = $state<StudentStatus>([]);
-let loading = $state(false);
+const loading = createDelayedLoading();
 let hasError = $state(false);
 
 const competitionOptions = $derived(
@@ -46,7 +47,7 @@ $effect(() => {
 });
 
 const fetchLatest = async () => {
-	loading = true;
+	loading.start();
 	hasError = false;
 	try {
 		const competitionData = await loadQuery(
@@ -63,7 +64,7 @@ const fetchLatest = async () => {
 		console.error("Error loading results:", error);
 		hasError = true;
 	} finally {
-		loading = false;
+		loading.stop();
 	}
 };
 
@@ -72,17 +73,15 @@ const switchCompetition = async (compId: number) => {
 		return;
 	}
 	selectedCompetitionId = compId;
-	loading = true;
+	loading.start();
 	hasError = false;
-	// Clear stale results so the loading skeleton is shown for the new competition
-	results = null;
 	try {
 		results = await loadQuery(competitionResults({ competitionId: compId, sessionIds: [] }));
 	} catch (error) {
 		console.error("Failed to fetch competition results:", error);
 		hasError = true;
 	} finally {
-		loading = false;
+		loading.stop();
 	}
 };
 
@@ -115,7 +114,7 @@ const scrollToEvent = (eventId: string) => {
 	<div class="mx-auto max-w-6xl px-4 sm:px-6">
 		<!-- Header -->
 		<div class="mb-6">
-			{#if results?.competition}
+			{#if results?.competition && !loading.visible}
 				{@const comp = results.competition}
 				<div class="flex items-center gap-2">
 					{#if comp.session_name}
@@ -130,7 +129,7 @@ const scrollToEvent = (eventId: string) => {
 				<h1 class="mt-1 text-2xl font-bold tracking-tight text-main sm:text-3xl">
 					{comp.name}
 				</h1>
-			{:else if loading}
+			{:else if loading.visible}
 				<div class="flex items-center gap-2">
 					<Skeleton class="h-4 w-20" />
 					<Skeleton class="h-4 w-24" />
@@ -161,7 +160,7 @@ const scrollToEvent = (eventId: string) => {
 		</div>
 
 		<!-- Sticky Event Navigation Strip -->
-		{#if availableEvents.length > 0}
+		{#if !loading.visible && availableEvents.length > 0}
 			<div
 				class="sticky top-0 z-20 -mx-4 mb-6 overflow-x-auto border-y border-border bg-surface px-4 py-2.5 sm:mx-0 sm:border"
 			>
@@ -182,7 +181,7 @@ const scrollToEvent = (eventId: string) => {
 		{/if}
 
 		<!-- Main Results Section -->
-		{#if loading && !results}
+		{#if loading.visible}
 			<div class="space-y-6" aria-hidden="true">
 				{#each Array.from({ length: 2 }) as _, index (index)}
 					<div class="overflow-hidden border border-border bg-surface">

@@ -4,6 +4,7 @@ import PaginationControls from "#lib/components/PaginationControls.svelte";
 import PublicUserCard from "#lib/components/PublicUserCard.svelte";
 import Skeleton from "#lib/components/Skeleton.svelte";
 import SkeletonUserGrid from "#lib/components/SkeletonUserGrid.svelte";
+import { createDelayedLoading } from "#lib/delayedLoading.svelte.js";
 import { listPersons, searchUsers } from "#lib/remote/data.remote.js";
 import { loadQuery } from "#lib/remote/load-query.js";
 import type { User } from "#lib/types.js";
@@ -28,7 +29,7 @@ const initial = untrack(() => {
 // State Management
 let users: User[] = $state(initial.users);
 let searchTerm = $state(initial.query);
-let loading = $state(false);
+const loading = createDelayedLoading();
 let isSearching = $state(initial.isSearching);
 let searchTimeout: ReturnType<typeof setTimeout> | null = null;
 
@@ -40,7 +41,7 @@ let hasPrevious = $state(initial.hasPrevious);
 let totalCount = $state(initial.totalCount);
 
 const loadUsers = async (pageNumber = 1) => {
-	loading = true;
+	loading.start();
 	try {
 		const response = await loadQuery(listPersons(pageNumber));
 		users = response.results;
@@ -53,14 +54,14 @@ const loadUsers = async (pageNumber = 1) => {
 		console.error("Failed to load users:", error);
 		users = [];
 	} finally {
-		loading = false;
+		loading.stop();
 		isSearching = false;
 	}
 };
 
 const performSearch = async (query: string) => {
 	isSearching = true;
-	loading = true;
+	loading.start();
 	try {
 		users = await loadQuery(searchUsers(query));
 		// Reset pagination for search results
@@ -73,7 +74,7 @@ const performSearch = async (query: string) => {
 		console.error("Search failed:", error);
 		users = [];
 	} finally {
-		loading = false;
+		loading.stop();
 	}
 };
 
@@ -132,7 +133,7 @@ $effect(() => {
 		</div>
 
 		<!-- Competitors Grid & Results -->
-		{#if loading}
+		{#if loading.visible}
 			<div aria-hidden="true">
 				<div class="mb-3 flex items-center border-b border-border pb-2">
 					<Skeleton class="h-3 w-32" />

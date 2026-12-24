@@ -5,6 +5,7 @@ import DashboardHeader from "#lib/components/DashboardHeader.svelte";
 import SessionCard from "#lib/components/SessionCard.svelte";
 import Skeleton from "#lib/components/Skeleton.svelte";
 import SkeletonList from "#lib/components/SkeletonList.svelte";
+import { createDelayedLoading } from "#lib/delayedLoading.svelte.js";
 import {
 	createSession as createSessionAction,
 	deleteSession as deleteSessionAction,
@@ -16,17 +17,17 @@ import type { Session } from "#lib/types.js";
 
 let { data } = $props();
 let sessions: Session[] = $state(untrack(() => data.initialSessions));
-let loading = $state(false);
+const loading = createDelayedLoading();
 
 const loadSessions = async () => {
-	loading = true;
+	loading.start();
 	try {
 		sessions = await loadQuery(listSessions());
 	} catch (error) {
 		console.error("Failed to load sessions:", error);
 		sessions = [];
 	} finally {
-		loading = false;
+		loading.stop();
 	}
 };
 
@@ -73,7 +74,7 @@ const handleDeleteSession = async (sessionId: number) => {
 
 		<AddSessionForm onAddSession={handleAddSession} />
 
-		{#if loading}
+		{#if loading.visible}
 			<div class="mt-6" aria-hidden="true">
 				<div class="mb-3 flex items-center border-b border-border pb-2">
 					<Skeleton class="h-3 w-28" />

@@ -6,6 +6,7 @@ import SelectMenu from "#lib/components/SelectMenu.svelte";
 import SessionSelector from "#lib/components/SessionSelector.svelte";
 import SkeletonCompetitionList from "#lib/components/SkeletonCompetitionList.svelte";
 import UofTSelector from "#lib/components/UofTSelector.svelte";
+import { createDelayedLoading } from "#lib/delayedLoading.svelte.js";
 import { listCompetitions } from "#lib/remote/data.remote.js";
 import { loadQuery } from "#lib/remote/load-query.js";
 import type { Competition, Session, StudentStatus } from "#lib/types.js";
@@ -15,7 +16,7 @@ let { data } = $props();
 const initial = untrack(() => data.initialCompetitions);
 
 let competitions: Competition[] = $state(initial.results);
-let loading = $state(false);
+const loading = createDelayedLoading();
 let errorMessage = $state<string | null>(null);
 let currentPage = $state(untrack(() => data.filters.page));
 let totalPages = $state(getTotalPages(initial.count));
@@ -37,7 +38,7 @@ const sortOptions = [
 ];
 
 const fetchCompetitions = async (page = 1) => {
-	loading = true;
+	loading.start();
 	errorMessage = null;
 
 	try {
@@ -60,7 +61,7 @@ const fetchCompetitions = async (page = 1) => {
 		console.error("Error fetching competitions:", error);
 		errorMessage = "Failed to load competitions. Please try again later.";
 	} finally {
-		loading = false;
+		loading.stop();
 	}
 };
 
@@ -126,7 +127,7 @@ const goToPage = (page: number) => {
 			</div>
 		</div>
 
-		{#if loading}
+		{#if loading.visible}
 			<SkeletonCompetitionList count={5} />
 		{:else if errorMessage}
 			<div class="border border-red-200 bg-surface p-8 text-center sm:p-12 dark:border-red-900/60">

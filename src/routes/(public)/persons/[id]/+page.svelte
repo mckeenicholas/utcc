@@ -5,6 +5,7 @@ import PersonalRecordsTable from "#lib/components/PersonalRecordsTable.svelte";
 import SessionSelector from "#lib/components/SessionSelector.svelte";
 import Skeleton from "#lib/components/Skeleton.svelte";
 import SkeletonTable from "#lib/components/SkeletonTable.svelte";
+import { createDelayedLoading } from "#lib/delayedLoading.svelte.js";
 import { personProfile } from "#lib/remote/data.remote.js";
 import { loadQuery } from "#lib/remote/load-query.js";
 import { type ProfileResponse, type Session, type UserProfileResponse, type WCAEvent } from "#lib/types.js";
@@ -34,11 +35,11 @@ let profileResults = $state<UserProfileResponse | null>(initial.profile);
 let allSessions: Session[] = $state(initial.sessions);
 const initialEvents = initial.events;
 let selectedEvent: WCAEvent = $state(getDefaultEvent(initialEvents));
-let loading = $state(false);
+const loading = createDelayedLoading();
 let error = $state("");
 
 const fetchProfileResults = async (sessionIds: string[]) => {
-	loading = true;
+	loading.start();
 	error = "";
 	try {
 		const response = await loadQuery(personProfile({ personId, sessionIds }));
@@ -55,7 +56,7 @@ const fetchProfileResults = async (sessionIds: string[]) => {
 	} catch {
 		error = "Unable to fetch user profile.";
 	} finally {
-		loading = false;
+		loading.stop();
 	}
 };
 
@@ -95,7 +96,7 @@ $effect(() => {
 				<h3 class="mt-3 text-base font-bold text-main">{error}</h3>
 				<p class="mt-1 text-xs text-secondary">Could not retrieve competitor data from the server.</p>
 			</div>
-		{:else if loading}
+		{:else if loading.visible}
 			<div aria-hidden="true">
 				<div class="mb-6">
 					<Skeleton class="h-3 w-32" />

@@ -5,6 +5,7 @@ import SessionSelector from "#lib/components/SessionSelector.svelte";
 import Skeleton from "#lib/components/Skeleton.svelte";
 import SkeletonTable from "#lib/components/SkeletonTable.svelte";
 import UofTSelector from "#lib/components/UofTSelector.svelte";
+import { createDelayedLoading } from "#lib/delayedLoading.svelte.js";
 import { records } from "#lib/remote/data.remote.js";
 import { loadQuery } from "#lib/remote/load-query.js";
 import {
@@ -23,11 +24,11 @@ let recordsAPIResponse: RecordsApiResponse | null = $state(untrack(() => data.in
 let selectedSession: string[] = $state([]);
 let studentStatus: StudentStatus = $state([]);
 const sessions: Session[] = $derived(data.sessions);
-let loading = $state(false);
+const loading = createDelayedLoading();
 
 const fetchRecords = async (sessionIds: string[], uoftStatus: StudentStatus) => {
 	try {
-		loading = true;
+		loading.start();
 		recordsAPIResponse = await loadQuery(
 			records({
 				sessionIds: [...sessionIds],
@@ -37,7 +38,7 @@ const fetchRecords = async (sessionIds: string[], uoftStatus: StudentStatus) => 
 	} catch (error) {
 		console.error("Failed to fetch records:", error);
 	} finally {
-		loading = false;
+		loading.stop();
 	}
 };
 
@@ -90,7 +91,7 @@ const recordsDisplay = $derived.by(() => {
 			</div>
 		</div>
 
-		{#if loading}
+		{#if loading.visible}
 			<div class="space-y-6" aria-hidden="true">
 				{#each Array.from({ length: 3 }) as _, index (index)}
 					<div class="overflow-hidden border border-border bg-surface">

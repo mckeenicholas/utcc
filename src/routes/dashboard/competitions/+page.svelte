@@ -10,6 +10,7 @@ import SelectMenu from "#lib/components/SelectMenu.svelte";
 import SessionSelector from "#lib/components/SessionSelector.svelte";
 import Skeleton from "#lib/components/Skeleton.svelte";
 import SkeletonCompetitionList from "#lib/components/SkeletonCompetitionList.svelte";
+import { createDelayedLoading } from "#lib/delayedLoading.svelte.js";
 import { createCompetitionAction, deleteCompetitionAction } from "#lib/remote/admin.remote.js";
 import { listCompetitions } from "#lib/remote/data.remote.js";
 import { loadQuery } from "#lib/remote/load-query.js";
@@ -20,7 +21,7 @@ let { data } = $props();
 const initial = untrack(() => data.initialCompetitions);
 
 let competitions: Competition[] = $state(initial.results);
-let loading = $state(false);
+const loading = createDelayedLoading();
 let newCompName = $state("");
 let selectedDate = $state<string>(today(getLocalTimeZone()).toString());
 let currentPage = $state(1);
@@ -39,7 +40,7 @@ const createSessionOptions = $derived([
 ]);
 
 const fetchCompetitions = async (page = 1) => {
-	loading = true;
+	loading.start();
 
 	try {
 		const response = await loadQuery(listCompetitions({ page, sessionIds: [...selectedSession] }));
@@ -53,7 +54,7 @@ const fetchCompetitions = async (page = 1) => {
 	} catch (error) {
 		console.error("Failed to fetch competitions:", error);
 	} finally {
-		loading = false;
+		loading.stop();
 	}
 };
 
@@ -164,7 +165,7 @@ const createCompetition = async () => {
 			</div>
 		</div>
 
-		{#if loading}
+		{#if loading.visible}
 			<div class="mt-6 mb-8">
 				<div class="mb-4 flex items-center justify-between border-b border-border pb-2" aria-hidden="true">
 					<Skeleton class="h-3 w-28" />

@@ -6,6 +6,7 @@ import PaginationControls from "#lib/components/PaginationControls.svelte";
 import Skeleton from "#lib/components/Skeleton.svelte";
 import SkeletonList from "#lib/components/SkeletonList.svelte";
 import UserCard from "#lib/components/UserCard.svelte";
+import { createDelayedLoading } from "#lib/delayedLoading.svelte.js";
 import {
 	createUser as createUserAction,
 	deleteUser as deleteUserAction,
@@ -22,7 +23,7 @@ const initial = untrack(() => data.initialUsers);
 // State Management
 let users: User[] = $state(initial.results);
 let searchTerm = $state("");
-let loading = $state(false);
+const loading = createDelayedLoading();
 let isSearching = $state(false);
 let searchTimeout: ReturnType<typeof setTimeout> | null = null;
 
@@ -34,7 +35,7 @@ let hasPrevious = $state(Boolean(initial.previous));
 let totalCount = $state(initial.count);
 
 const loadUsers = async (page = 1) => {
-	loading = true;
+	loading.start();
 	try {
 		const response = await loadQuery(listPersons(page));
 		users = response.results;
@@ -47,14 +48,14 @@ const loadUsers = async (page = 1) => {
 		console.error("Failed to load users:", error);
 		users = [];
 	} finally {
-		loading = false;
+		loading.stop();
 		isSearching = false;
 	}
 };
 
 const performSearch = async (query: string) => {
 	isSearching = true;
-	loading = true;
+	loading.start();
 	try {
 		users = await loadQuery(searchUsersQuery(query));
 		// Reset pagination for search results
@@ -67,7 +68,7 @@ const performSearch = async (query: string) => {
 		console.error("Search failed:", error);
 		users = [];
 	} finally {
-		loading = false;
+		loading.stop();
 	}
 };
 
@@ -156,7 +157,7 @@ const handleDeleteUser = async (userId: number) => {
 			/>
 		</div>
 
-		{#if loading}
+		{#if loading.visible}
 			<div aria-hidden="true">
 				<div class="mb-3 flex items-center border-b border-border pb-2">
 					<Skeleton class="h-3 w-28" />

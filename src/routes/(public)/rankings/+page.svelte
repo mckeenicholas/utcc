@@ -3,6 +3,7 @@ import { untrack } from "svelte";
 import PaginationControls from "#lib/components/PaginationControls.svelte";
 import RankingSelector from "#lib/components/RankingSelector.svelte";
 import SkeletonTable from "#lib/components/SkeletonTable.svelte";
+import { createDelayedLoading } from "#lib/delayedLoading.svelte.js";
 import { rankings } from "#lib/remote/data.remote.js";
 import { loadQuery } from "#lib/remote/load-query.js";
 import { eventNames, type Paginated, type RecordInstance, type StudentStatus, type WCAEvent } from "#lib/types.js";
@@ -19,7 +20,7 @@ let pageNum = $state(1);
 let selectedSession: string[] = $state([]);
 let uoftStudentStatus: StudentStatus = $state([]);
 let results: Paginated<RecordInstance> | null = $state(initial);
-let loading = $state(false);
+const loading = createDelayedLoading();
 let currentPage = $state(1);
 let totalPages = $state(getTotalPages(initial.count));
 let hasNext = $state(Boolean(initial.next));
@@ -29,7 +30,7 @@ let totalCount = $state(initial.count);
 const eventName = $derived(eventNames[selectedEvent]);
 
 const fetchRankings = async () => {
-	loading = true;
+	loading.start();
 	try {
 		const response = await loadQuery(
 			rankings({
@@ -52,7 +53,7 @@ const fetchRankings = async () => {
 		console.error("Failed to fetch rankings:", error);
 		results = null;
 	} finally {
-		loading = false;
+		loading.stop();
 	}
 };
 
@@ -130,7 +131,7 @@ $effect(() => {
 		/>
 
 		<div class="mt-6 overflow-x-auto border border-border bg-surface">
-			{#if loading}
+			{#if loading.visible}
 				<div class="p-4 sm:p-5">
 					<SkeletonTable rows={10} columns={4 + (isAverage ? getAttemptCount(selectedEvent) : 0)} bordered={false} />
 				</div>
